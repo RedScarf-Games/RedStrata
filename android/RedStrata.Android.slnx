@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="RedStrata.Platform.Android/RedStrata.Platform.Android.csproj" />
+  <Project Path="HelloVoxel.Android/HelloVoxel.Android.csproj" />
+  <Project Path="Delve.Android/Delve.Android.csproj" />
+  <Project Path="Terraces.Android/Terraces.Android.csproj" />
+</Solution>

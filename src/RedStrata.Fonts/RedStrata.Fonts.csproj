@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>RedStrata font files: reads OpenType and TrueType fonts and draws their glyphs in managed code, the same on every platform.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\RedStrata.Assets\RedStrata.Assets.csproj" />
+    <ProjectReference Include="..\RedStrata.Platform\RedStrata.Platform.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RedStrata.Fonts.Tests" />
+  </ItemGroup>
+</Project>

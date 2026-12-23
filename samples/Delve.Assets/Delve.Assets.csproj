@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Delve.Assets</RootNamespace>
+    <Description>Strata Delve original assets: deterministic generator for 16x16 pixel textures, item icons, UI sprites and synthesized sounds and music.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Assets\RedStrata.Assets.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Delve.Assets.Tests" />
+  </ItemGroup>
+</Project>

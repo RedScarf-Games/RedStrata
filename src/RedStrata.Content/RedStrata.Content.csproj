@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Content system for RedStrata: resource keys, registries with frozen dense ids, persistent id maps, content packs, JSON content loading with parent inheritance, diagnostics, materials and localization.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\RedStrata.World\RedStrata.World.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RedStrata.Content.Tests" />
+  </ItemGroup>
+</Project>

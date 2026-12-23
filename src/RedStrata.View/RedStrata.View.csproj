@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>RedStrata world view: streams, lights, meshes and uploads a VoxelWorld around the viewer.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\RedStrata.World\RedStrata.World.csproj" />
+    <ProjectReference Include="..\RedStrata.Meshing\RedStrata.Meshing.csproj" />
+    <ProjectReference Include="..\RedStrata.Lighting\RedStrata.Lighting.csproj" />
+    <ProjectReference Include="..\RedStrata.Render.GL\RedStrata.Render.GL.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RedStrata.View.Tests" />
+  </ItemGroup>
+</Project>

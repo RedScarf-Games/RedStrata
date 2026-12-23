@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>RedStrata persistence: world directory with exclusive lock, content-addressed region and global files, atomic manifest commits, region streaming, section containers, schema migration and backups.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RedStrata.Storage.Tests" />
+    <InternalsVisibleTo Include="RedStrata.Hosting.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedStrata.Core\RedStrata.Core.csproj" />
+  </ItemGroup>
+</Project>

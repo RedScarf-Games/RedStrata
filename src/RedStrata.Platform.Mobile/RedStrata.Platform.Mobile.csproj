@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>RedStrata mobile window: lifecycle, suspend, surface loss and touch queue between a UI thread and a game thread. No system calls.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RedStrata.Platform.Mobile.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\RedStrata.Platform\RedStrata.Platform.csproj" />
+  </ItemGroup>
+</Project>

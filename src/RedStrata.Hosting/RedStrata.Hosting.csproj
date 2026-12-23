@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>RedStrata hosting: composes voxel world, residency, persistence, entity persistence, physics and fluid simulation into a single hosted world.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RedStrata.Hosting.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\RedStrata.World\RedStrata.World.csproj" />
+    <ProjectReference Include="..\RedStrata.Entities\RedStrata.Entities.csproj" />
+    <ProjectReference Include="..\RedStrata.Physics\RedStrata.Physics.csproj" />
+    <ProjectReference Include="..\RedStrata.Storage\RedStrata.Storage.csproj" />
+    <ProjectReference Include="..\RedStrata.Simulation\RedStrata.Simulation.csproj" />
+    <ProjectReference Include="..\RedStrata.Content\RedStrata.Content.csproj" />
+  </ItemGroup>
+</Project>

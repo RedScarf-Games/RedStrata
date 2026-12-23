@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>RedStrata simulation kernel: fixed-rate tick clock, phased system scheduler with deterministic ordering and optional parallel execution, typed intents, transactions, events, region-scoped systems and the simulation host.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\RedStrata.Entities\RedStrata.Entities.csproj" />
+    <ProjectReference Include="..\RedStrata.World\RedStrata.World.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RedStrata.Simulation.Tests" />
+  </ItemGroup>
+</Project>

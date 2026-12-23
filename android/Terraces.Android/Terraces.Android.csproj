@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Terraces.Android</AssemblyName>
+    <RootNamespace>Terraces.Android</RootNamespace>
+    <Description>The Terraces sample as an Android app.</Description>
+    <ApplicationId>dev.redstrata.terraces</ApplicationId>
+    <!-- Cooked by the build of samples/Terraces.Game when its content has changed. -->
+    <RsTerracesPak>$(MSBuildThisFileDirectory)../../artifacts/terraces/terraces.rspak</RsTerracesPak>
+  </PropertyGroup>
+
+  <Import Project="..\App.props" />
+
+  <ItemGroup>
+    <AndroidAsset Include="$(RsTerracesPak)" Link="content/terraces.rspak" />
+  </ItemGroup>
+
+  <!-- The referenced game has been built by then, and its pak with it. -->
+  <Target Name="RsRequireTerracesContent" AfterTargets="ResolveProjectReferences" Condition="!Exists('$(RsTerracesPak)')">
+    <Error Text="The content of Terraces is not cooked: artifacts/terraces/terraces.rspak is missing after the build of samples/Terraces.Game." />
+  </Target>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\samples\Terraces.Game\Terraces.Game.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.App\RedStrata.App.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Gameplay\RedStrata.Gameplay.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.UI\RedStrata.UI.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.View\RedStrata.View.csproj" />
+  </ItemGroup>
+</Project>

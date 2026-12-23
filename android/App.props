@@ -1,0 +1,51 @@
+<Project>
+  <!-- What every app of this folder shares. Each app sets its ApplicationId and imports this file. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+    <RsBuild Condition="'$(RsBuild)' == ''">0</RsBuild>
+    <!-- The version code is major*1000000 + minor*10000 + patch*100 + RsBuild, so minor, patch and RsBuild have two digits. -->
+    <RsVersionCore>$([System.Text.RegularExpressions.Regex]::Replace('$(Version)', '[-+].*', ''))</RsVersionCore>
+    <RsVersionValid Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(RsVersionCore)', '^[0-9]{1,3}\.[0-9]{1,2}\.[0-9]{1,2}$')) and $([System.Text.RegularExpressions.Regex]::IsMatch('$(RsBuild)', '^[0-9]{1,2}$'))">true</RsVersionValid>
+    <ApplicationVersion Condition="'$(RsVersionValid)' == 'true'">$([MSBuild]::Add($([MSBuild]::Add($([MSBuild]::Multiply($([System.Version]::Parse('$(RsVersionCore)').Major), 1000000)), $([MSBuild]::Multiply($([System.Version]::Parse('$(RsVersionCore)').Minor), 10000)))), $([MSBuild]::Add($([MSBuild]::Multiply($([System.Version]::Parse('$(RsVersionCore)').Build), 100)), $(RsBuild)))))</ApplicationVersion>
+    <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
+    <!-- A Debug APK holds its assemblies too, so that it can be installed with adb alone. -->
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+    <AndroidStoreUncompressedFileExtensions>.rspak</AndroidStoreUncompressedFileExtensions>
+    <!-- RsMeasure: a debuggable Release build for measurements, which takes launch arguments. Never publish one. -->
+    <DefineConstants Condition="'$(RsMeasure)' == 'true'">$(DefineConstants);RS_MEASURE</DefineConstants>
+    <!-- An APK made from an app bundle loses the debuggable flag, so this build makes a plain APK. -->
+    <AndroidPackageFormats Condition="'$(RsMeasure)' == 'true'">apk</AndroidPackageFormats>
+  </PropertyGroup>
+
+  <!-- Release is signed with the key of the environment. -p:RsDebugSign=true uses the debug key of the SDK instead. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release' and '$(RS_ANDROID_KEYSTORE)' != '' and '$(RsDebugSign)' != 'true'">
+    <AndroidKeyStore>true</AndroidKeyStore>
+    <AndroidSigningKeyStore>$(RS_ANDROID_KEYSTORE)</AndroidSigningKeyStore>
+    <AndroidSigningKeyAlias>$(RS_ANDROID_KEY_ALIAS)</AndroidSigningKeyAlias>
+    <AndroidSigningStorePass>env:RS_ANDROID_STORE_PASS</AndroidSigningStorePass>
+    <AndroidSigningKeyPass>env:RS_ANDROID_KEY_PASS</AndroidSigningKeyPass>
+  </PropertyGroup>
+
+  <Target Name="RsRequireSigningKey" BeforeTargets="_Sign"
+          Condition="'$(Configuration)' == 'Release' and '$(RS_ANDROID_KEYSTORE)' == '' and '$(RsDebugSign)' != 'true'">
+    <Error Text="A Release package needs RS_ANDROID_KEYSTORE, RS_ANDROID_KEY_ALIAS, RS_ANDROID_STORE_PASS and RS_ANDROID_KEY_PASS. For a local test add -p:RsDebugSign=true." />
+  </Target>
+
+  <Target Name="RsRequireVersion" BeforeTargets="BeforeBuild" Condition="'$(RsVersionValid)' != 'true'">
+    <Error Text="Version '$(Version)' with RsBuild '$(RsBuild)' gives no version code: it must be major.minor.patch with minor, patch and RsBuild from 0 to 99." />
+  </Target>
+
+  <!-- A measurement build is debuggable, so it must never carry the release key. -->
+  <Target Name="RsMeasureNeedsDebugKey" BeforeTargets="BeforeBuild;_Sign" Condition="'$(RsMeasure)' == 'true' and '$(RsDebugSign)' != 'true'">
+    <Error Text="RsMeasure=true makes a debuggable package: add -p:RsDebugSign=true." />
+  </Target>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Shared/CheckStart.cs" Link="Shared/CheckStart.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Shared/Measure.cs" Link="Shared/Measure.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Shared/SelfCheck.cs" Link="Shared/SelfCheck.cs" />
+    <AndroidEnvironment Include="$(MSBuildThisFileDirectory)Shared/environment.txt" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)RedStrata.Platform.Android/RedStrata.Platform.Android.csproj" />
+  </ItemGroup>
+</Project>

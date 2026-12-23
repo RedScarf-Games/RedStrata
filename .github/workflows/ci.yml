@@ -1,0 +1,78 @@
+# Builds everything with warnings as errors and runs the fast tests.
+# It uses no secrets and publishes nothing. Tests with a category (gl, slow, window) do not run here: they need a GPU, a desktop or time.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  DOTNET_NOLOGO: 'true'
+
+jobs:
+  windows:
+    name: Windows
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      # The sources are kept with LF line ends, also inside text literals.
+      - name: Keep line ends
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The SDK of global.json builds; the tests run on the .NET 10 runtime.
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          dotnet-version: 10.0.x
+      - name: Build
+        run: dotnet build RedStrata.slnx -warnaserror
+      - name: Fast tests
+        run: |
+          $failed = @()
+          foreach ($project in Get-ChildItem tests -Directory -Filter *.Tests) {
+              Write-Host "::group::$($project.Name)"
+              dotnet run --no-build --project $project.FullName
+              if ($LASTEXITCODE -ne 0) { $failed += $project.Name }
+              Write-Host '::endgroup::'
+          }
+          if ($failed) {
+              Write-Host "::error::Failed tests in: $($failed -join ', ')"
+              exit 1
+          }
+          exit 0
+
+  android:
+    name: Android
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - name: Keep line ends
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          dotnet-version: 10.0.x
+      - name: Install the Android workload
+        run: dotnet workload install android
+      - name: Cook the content of Delve
+        run: ./tools/scripts/build-delve-assets.ps1
+      # A Debug build needs no signing key. The Android SDK (ANDROID_HOME) and the JDK are part of the runner image.
+      - name: Build
+        run: |
+          $env:RS_JDK_HOME = $env:JAVA_HOME_17_X64
+          dotnet build android/RedStrata.Android.slnx -warnaserror

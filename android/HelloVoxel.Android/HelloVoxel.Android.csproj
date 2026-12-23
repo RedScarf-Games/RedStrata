@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>HelloVoxel.Android</AssemblyName>
+    <RootNamespace>HelloVoxel.Android</RootNamespace>
+    <Description>The HelloVoxel sample as an Android app.</Description>
+    <ApplicationId>dev.redstrata.hellovoxel</ApplicationId>
+  </PropertyGroup>
+
+  <Import Project="..\App.props" />
+
+  <ItemGroup>
+    <Compile Include="..\..\samples\HelloVoxel\*.cs" Exclude="..\..\samples\HelloVoxel\Program.cs" LinkBase="Game" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RedStrata.App\RedStrata.App.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Gameplay\RedStrata.Gameplay.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.UI\RedStrata.UI.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.View\RedStrata.View.csproj" />
+  </ItemGroup>
+</Project>

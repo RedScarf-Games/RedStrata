@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>RedStrata platform abstractions: game window, OpenGL context, input, sound, fonts and files. Implemented per platform.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedStrata.Core\RedStrata.Core.csproj" />
+  </ItemGroup>
+</Project>

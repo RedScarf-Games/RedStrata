@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedStrata.Testing\RedStrata.Testing.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\..\samples\Delve.Assets\Delve.Assets.csproj" />
+    <ProjectReference Include="..\..\samples\Delve.Game\Delve.Game.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Assets\RedStrata.Assets.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Assets.Pipeline\RedStrata.Assets.Pipeline.csproj" />
+  </ItemGroup>
+</Project>

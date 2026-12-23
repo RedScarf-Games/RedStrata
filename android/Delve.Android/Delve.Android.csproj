@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Delve.Android</AssemblyName>
+    <RootNamespace>Delve.Android</RootNamespace>
+    <Description>Strata Delve as an Android app.</Description>
+    <ApplicationId>dev.redstrata.delve</ApplicationId>
+    <!-- Cooked by tools/scripts/build-delve-assets.sh. -->
+    <RsDelvePak>$(MSBuildThisFileDirectory)../../artifacts/delve/delve.rspak</RsDelvePak>
+  </PropertyGroup>
+
+  <Import Project="..\App.props" />
+
+  <ItemGroup>
+    <Compile Include="..\..\samples\Delve\**\*.cs" Exclude="..\..\samples\Delve\Program.cs;..\..\samples\Delve\bin\**;..\..\samples\Delve\obj\**" LinkBase="Game" />
+    <AndroidAsset Include="$(RsDelvePak)" Link="content/delve.rspak" Condition="Exists('$(RsDelvePak)')" />
+  </ItemGroup>
+
+  <Target Name="RsRequireDelveContent" BeforeTargets="PrepareForBuild" Condition="!Exists('$(RsDelvePak)')">
+    <Error Text="The content of Delve is not cooked: artifacts/delve/delve.rspak is missing. Run tools/scripts/build-delve-assets.sh first." />
+  </Target>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RedStrata.App\RedStrata.App.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.View\RedStrata.View.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Gameplay\RedStrata.Gameplay.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Platform.Mobile\RedStrata.Platform.Mobile.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Render.GL\RedStrata.Render.GL.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Audio\RedStrata.Audio.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.UI\RedStrata.UI.csproj" />
+    <ProjectReference Include="..\..\samples\Delve.Assets\Delve.Assets.csproj" />
+    <ProjectReference Include="..\..\samples\Delve.Game\Delve.Game.csproj" />
+  </ItemGroup>
+</Project>

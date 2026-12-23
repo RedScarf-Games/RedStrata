@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>RedStrata transport-independent entity replication: per-client interest, priority, per-entity confirmation of what was sent, owner-only components and a byte budget, with an atomic client mirror.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\RedStrata.Entities\RedStrata.Entities.csproj" />
+    <ProjectReference Include="..\RedStrata.World\RedStrata.World.csproj" />
+    <ProjectReference Include="..\RedStrata.Net\RedStrata.Net.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RedStrata.Replication.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(dotnet build:*)",
+      "Bash(dotnet run --project tests/:*)",
+      "Bash(dotnet test:*)",
+      "Bash(dotnet --info:*)",
+      "Bash(dotnet --version:*)",
+      "Bash(dotnet --list-sdks:*)",
+      "PowerShell(dotnet build:*)",
+      "PowerShell(dotnet run --project tests/:*)",
+      "PowerShell(dotnet --info:*)",
+      "PowerShell(dotnet --version:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git ls-files:*)"
+    ],
+    "ask": [
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(dotnet add:*)",
+      "Bash(dotnet restore:*)",
+      "Bash(dotnet tool:*)",
+      "Bash(dotnet new:*)",
+      "Bash(dotnet publish:*)",
+      "Bash(bash tools/scripts/update-slnx.sh:*)",
+      "PowerShell(git commit:*)",
+      "PowerShell(git push:*)",
+      "PowerShell(dotnet add:*)",
+      "PowerShell(dotnet restore:*)",
+      "PowerShell(dotnet tool:*)",
+      "PowerShell(dotnet publish:*)"
+    ],
+    "deny": [
+      "Read(./identity.key)",
+      "Read(./**/*.key)",
+      "Read(./**/*.pem)",
+      "Read(./**/*.pfx)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push * --force:*)",
+      "Bash(git push * -f:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(nuget:*)",
+      "PowerShell(git push --force:*)",
+      "PowerShell(git push -f:*)",
+      "PowerShell(git reset --hard:*)"
+    ]
+  },
+  "respectGitignore": true,
+  "autoCompactEnabled": true,
+  "autoCompactWindow": 400000,
+  "promptSuggestionEnabled": false,
+  "env": {
+    "BASH_MAX_OUTPUT_LENGTH": "10000",
+    "ENABLE_TOOL_SEARCH": "true",
+    "MAX_MCP_OUTPUT_TOKENS": "10000",
+    "DOTNET_CLI_TELEMETRY_OPTOUT": "1",
+    "DOTNET_NOLOGO": "1",
+    "DOTNET_SKIP_FIRST_TIME_EXPERIENCE": "1"
+  }
+}

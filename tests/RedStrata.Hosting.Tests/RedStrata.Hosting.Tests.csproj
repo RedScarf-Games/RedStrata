@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedStrata.Testing\RedStrata.Testing.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Hosting\RedStrata.Hosting.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\RedStrata.Storage.Tests\StoppingFileSystem.cs" Link="StoppingFileSystem.cs" />
+    <None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

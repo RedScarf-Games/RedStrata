@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>terraces-assetgen</AssemblyName>
+    <RootNamespace>Terraces.AssetGen</RootNamespace>
+    <Description>Generates the models of the sample Terraces as .glb files.</Description>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Assets\RedStrata.Assets.csproj" />
+  </ItemGroup>
+</Project>

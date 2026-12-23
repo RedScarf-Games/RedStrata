@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Terraces</RootNamespace>
+    <Description>Terraces, a land-shaping and building sample game without a player body. This project names no platform.</Description>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <AssetPak>$(MSBuildThisFileDirectory)../../artifacts/terraces/terraces.rspak</AssetPak>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RedStrata.App\RedStrata.App.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Assets\RedStrata.Assets.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Client\RedStrata.Client.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Gameplay\RedStrata.Gameplay.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.UI\RedStrata.UI.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.View\RedStrata.View.csproj" />
+    <ProjectReference Include="..\..\tools\rs-cook\rs-cook.csproj" ReferenceOutputAssembly="false" Private="false" OutputItemType="AssetCooker"
+                      SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework;RuntimeIdentifier;SelfContained;PublishAot" />
+  </ItemGroup>
+
+  <!-- The build cooks Content/ into one pak, which goes next to the game as content/terraces.rspak. -->
+  <ItemGroup>
+    <AssetSource Include="Content/**/*" />
+    <None Include="$(AssetPak)" Link="content/terraces.rspak" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="CookAssets" AfterTargets="ResolveProjectReferences" Inputs="@(AssetSource);@(AssetCooker)" Outputs="$(AssetPak)">
+    <Exec Command="dotnet &quot;@(AssetCooker)&quot; cook &quot;$(MSBuildThisFileDirectory)Content&quot; --out &quot;$(AssetPak)&quot;" />
+  </Target>
+</Project>

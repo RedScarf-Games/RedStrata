@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedStrata.Testing\RedStrata.Testing.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.World\RedStrata.World.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Meshing\RedStrata.Meshing.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Lighting\RedStrata.Lighting.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Platform\RedStrata.Platform.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Platform.Win32\RedStrata.Platform.Win32.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Render.GL\RedStrata.Render.GL.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Gameplay\RedStrata.Gameplay.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.View\RedStrata.View.csproj" />
+  </ItemGroup>
+</Project>

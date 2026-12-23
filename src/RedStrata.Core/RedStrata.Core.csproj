@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>RedStrata foundation: math, deterministic hashing and noise, collections, serialization, jobs, diagnostics and file system abstraction.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RedStrata.Tests" />
+  </ItemGroup>
+</Project>

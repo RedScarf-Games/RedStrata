@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>RedStrata on Android: activity, EGL, sound, fonts, clipboard and assets around RedStrata.Platform.Mobile.</Description>
+  </PropertyGroup>
+  <!-- The frame probe and the intent extras exist in Debug and in measurement builds only. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug' or '$(RsMeasure)' == 'true'">
+    <DefineConstants>$(DefineConstants);RS_DIAGNOSTICS</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Fonts\RedStrata.Fonts.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Platform\RedStrata.Platform.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Platform.Mobile\RedStrata.Platform.Mobile.csproj" />
+  </ItemGroup>
+</Project>

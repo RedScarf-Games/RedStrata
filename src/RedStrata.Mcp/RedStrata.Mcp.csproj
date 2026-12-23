@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>RedStrata MCP server: JSON-RPC 2.0 Model Context Protocol over stdio and Streamable HTTP, typed tool registry, host-thread marshalling and built-in engine tools.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedStrata.Core\RedStrata.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RedStrata.Mcp.Tests" />
+  </ItemGroup>
+</Project>

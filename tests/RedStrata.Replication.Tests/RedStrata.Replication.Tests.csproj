@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedStrata.Testing\RedStrata.Testing.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Entities\RedStrata.Entities.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.World\RedStrata.World.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Net\RedStrata.Net.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Replication\RedStrata.Replication.csproj" />
+  </ItemGroup>
+</Project>

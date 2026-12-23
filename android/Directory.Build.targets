@@ -1,0 +1,6 @@
+<Project>
+  <Target Name="RsRequireAndroidWorkload" BeforeTargets="_CheckForUnsupportedTargetPlatformIdentifier;_CheckForMissingWorkload;CollectPackageReferences"
+          Condition="'$(UsingAndroidNETSdk)' != 'true'">
+    <Error Text="The projects in android/ need the .NET Android workload. Install it with: dotnet workload install android" />
+  </Target>
+</Project>

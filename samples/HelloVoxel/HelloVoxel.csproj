@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>HelloVoxel</AssemblyName>
+    <RootNamespace>HelloVoxel</RootNamespace>
+    <Description>The smallest RedStrata voxel game: walk, dig and build.</Description>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RedStrata.App\RedStrata.App.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Gameplay\RedStrata.Gameplay.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Platform.Win32\RedStrata.Platform.Win32.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.UI\RedStrata.UI.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.View\RedStrata.View.csproj" />
+  </ItemGroup>
+</Project>

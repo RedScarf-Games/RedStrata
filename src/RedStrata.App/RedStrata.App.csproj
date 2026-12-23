@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>RedStrata game application layer: window loop with fixed steps, input actions, mouse capture, screenshots and launch options.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\RedStrata.Assets\RedStrata.Assets.csproj" />
+    <ProjectReference Include="..\RedStrata.Platform\RedStrata.Platform.csproj" />
+    <ProjectReference Include="..\RedStrata.Render.GL\RedStrata.Render.GL.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RedStrata.App.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>RedStrata client of a game server: connects, keeps the streamed world and the mirrored entities, predicts the own player and smooths the others. It draws nothing.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\RedStrata.World\RedStrata.World.csproj" />
+    <ProjectReference Include="..\RedStrata.Entities\RedStrata.Entities.csproj" />
+    <ProjectReference Include="..\RedStrata.Physics\RedStrata.Physics.csproj" />
+    <ProjectReference Include="..\RedStrata.Lighting\RedStrata.Lighting.csproj" />
+    <ProjectReference Include="..\RedStrata.Net\RedStrata.Net.csproj" />
+    <ProjectReference Include="..\RedStrata.Replication\RedStrata.Replication.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RedStrata.Client.Tests" />
+  </ItemGroup>
+</Project>

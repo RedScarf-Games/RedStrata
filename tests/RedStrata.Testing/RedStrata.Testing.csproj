@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Minimal dependency-free test framework and runner for RedStrata (no package restore needed).</Description>
+  </PropertyGroup>
+</Project>

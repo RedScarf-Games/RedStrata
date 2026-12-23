@@ -1,0 +1,7 @@
+# Sources keep LF on every system, also inside text literals.
+* text=auto eol=lf
+*.png binary
+*.rspak binary
+*.rsr binary
+*.rsg binary
+*.rsm binary

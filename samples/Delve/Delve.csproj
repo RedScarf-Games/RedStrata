@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Delve</AssemblyName>
+    <RootNamespace>Delve</RootNamespace>
+    <Description>Strata Delve: singleplayer 3D voxel sample game on RedStrata for Windows and Android.</Description>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)../../artifacts/delve/delve.rspak')">
+    <None Include="$(MSBuildThisFileDirectory)../../artifacts/delve/delve.rspak" Link="content/delve.rspak" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RedStrata.App\RedStrata.App.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.View\RedStrata.View.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Gameplay\RedStrata.Gameplay.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Platform.Win32\RedStrata.Platform.Win32.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Platform.Mobile\RedStrata.Platform.Mobile.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Render.GL\RedStrata.Render.GL.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Audio\RedStrata.Audio.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.UI\RedStrata.UI.csproj" />
+    <ProjectReference Include="..\Delve.Assets\Delve.Assets.csproj" />
+    <ProjectReference Include="..\Delve.Game\Delve.Game.csproj" />
+  </ItemGroup>
+</Project>

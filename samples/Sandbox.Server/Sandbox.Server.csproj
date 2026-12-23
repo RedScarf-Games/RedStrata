@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Sandbox.Server</AssemblyName>
+    <RootNamespace>Sandbox.Server</RootNamespace>
+    <Description>RedStrata sandbox dedicated server: rs-server-style host running Sandbox.Game.</Description>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Net\RedStrata.Net.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Server\RedStrata.Server.csproj" />
+    <ProjectReference Include="..\Sandbox.Game\Sandbox.Game.csproj" />
+  </ItemGroup>
+</Project>

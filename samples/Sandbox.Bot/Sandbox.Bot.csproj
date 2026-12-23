@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Sandbox.Bot</AssemblyName>
+    <RootNamespace>Sandbox.Bot</RootNamespace>
+    <Description>RedStrata sandbox test bot: joins a Sandbox server, walks, and digs blocks.</Description>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RedStrata.Client\RedStrata.Client.csproj" />
+    <ProjectReference Include="..\Sandbox.Game\Sandbox.Game.csproj" />
+  </ItemGroup>
+
+</Project>

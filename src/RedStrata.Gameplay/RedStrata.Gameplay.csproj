@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>RedStrata gameplay layer: blocks, height generator, world facade, commands and player. Runs headless.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\RedStrata.Entities\RedStrata.Entities.csproj" />
+    <ProjectReference Include="..\RedStrata.World\RedStrata.World.csproj" />
+    <ProjectReference Include="..\RedStrata.Lighting\RedStrata.Lighting.csproj" />
+    <ProjectReference Include="..\RedStrata.Physics\RedStrata.Physics.csproj" />
+    <ProjectReference Include="..\RedStrata.Simulation\RedStrata.Simulation.csproj" />
+    <ProjectReference Include="..\RedStrata.Hosting\RedStrata.Hosting.csproj" />
+    <ProjectReference Include="..\RedStrata.Storage\RedStrata.Storage.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RedStrata.Gameplay.Tests" />
+  </ItemGroup>
+</Project>

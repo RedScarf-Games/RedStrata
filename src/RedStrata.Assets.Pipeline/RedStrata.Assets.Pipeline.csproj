@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>RedStrata desktop asset cooker: importers, processors, platform profiles, incremental cache, .rspak packing and dev watching.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\RedStrata.Assets\RedStrata.Assets.csproj" />
+    <ProjectReference Include="..\RedStrata.Fonts\RedStrata.Fonts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RedStrata.Assets.Tests" />
+  </ItemGroup>
+</Project>

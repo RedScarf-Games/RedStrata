@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>RedStrata meshing: platform-agnostic voxel section meshing (face culling, greedy merge, ambient occlusion) into compact vertex buffers for any renderer.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\RedStrata.World\RedStrata.World.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RedStrata.Meshing.Tests" />
+    <InternalsVisibleTo Include="RedStrata.View" />
+  </ItemGroup>
+</Project>

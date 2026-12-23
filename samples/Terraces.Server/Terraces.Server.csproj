@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Terraces.Server</RootNamespace>
+    <Description>A dedicated server for Terraces.</Description>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Terraces.Game\Terraces.Game.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Server\RedStrata.Server.csproj" />
+  </ItemGroup>
+</Project>

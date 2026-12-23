@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedStrata.Testing\RedStrata.Testing.csproj" />
+    <ProjectReference Include="..\..\samples\Delve.Game\Delve.Game.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Meshing\RedStrata.Meshing.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Simulation\RedStrata.Simulation.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Hosting\RedStrata.Hosting.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Entities\RedStrata.Entities.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.World\RedStrata.World.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Physics\RedStrata.Physics.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

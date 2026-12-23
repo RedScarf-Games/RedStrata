@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Sandbox.Game</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Entities\RedStrata.Entities.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.World\RedStrata.World.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Physics\RedStrata.Physics.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Simulation\RedStrata.Simulation.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Hosting\RedStrata.Hosting.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Server\RedStrata.Server.csproj" />
+  </ItemGroup>
+</Project>

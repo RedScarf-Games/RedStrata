@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>RedStrata archetype entity-component system: entities, chunked component storage, queries, command buffers, persistent and network ids, prototypes, resources and lifecycle logs.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedStrata.Core\RedStrata.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RedStrata.Entities.Tests" />
+  </ItemGroup>
+</Project>

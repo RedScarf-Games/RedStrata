@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>rs-cook</AssemblyName>
+    <Description>RedStrata asset cooker command-line tool: cook, list, verify and watch .rspak packages.</Description>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RsAotAnalyzers)' == 'true'">
+    <PublishAot>true</PublishAot>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Assets\RedStrata.Assets.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Assets.Pipeline\RedStrata.Assets.Pipeline.csproj" />
+  </ItemGroup>
+</Project>

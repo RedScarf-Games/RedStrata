@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>RedStrata dedicated server: hosted world, network server, handshake, LAN discovery, sessions, replication, intents, configuration and identity.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RedStrata.Server.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\RedStrata.Hosting\RedStrata.Hosting.csproj" />
+    <ProjectReference Include="..\RedStrata.Net\RedStrata.Net.csproj" />
+    <ProjectReference Include="..\RedStrata.Replication\RedStrata.Replication.csproj" />
+    <ProjectReference Include="..\RedStrata.Simulation\RedStrata.Simulation.csproj" />
+    <ProjectReference Include="..\RedStrata.Entities\RedStrata.Entities.csproj" />
+    <ProjectReference Include="..\RedStrata.World\RedStrata.World.csproj" />
+    <ProjectReference Include="..\RedStrata.Content\RedStrata.Content.csproj" />
+    <ProjectReference Include="..\RedStrata.Storage\RedStrata.Storage.csproj" />
+    <ProjectReference Include="..\RedStrata.Mcp\RedStrata.Mcp.csproj" />
+    <ProjectReference Include="..\RedStrata.Physics\RedStrata.Physics.csproj" />
+  </ItemGroup>
+</Project>

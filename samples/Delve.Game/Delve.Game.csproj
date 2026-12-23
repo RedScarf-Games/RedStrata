@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Delve.Game</RootNamespace>
+    <Description>Strata Delve singleplayer sample game rules: layered strata world, ember crystals, inventory, dig and place, saves.</Description>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.World\RedStrata.World.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Gameplay\RedStrata.Gameplay.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Hosting\RedStrata.Hosting.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Lighting\RedStrata.Lighting.csproj" />
+  </ItemGroup>
+</Project>

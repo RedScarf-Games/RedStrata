@@ -1,0 +1,15 @@
+<Project>
+  <!-- Projects that need the .NET Android workload. RedStrata.slnx never includes this folder. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <PropertyGroup>
+    <RsAndroidFramework Condition="'$(RsAndroidFramework)' == ''">net10.0-android</RsAndroidFramework>
+    <TargetFramework>$(RsAndroidFramework)</TargetFramework>
+    <SupportedOSPlatformVersion>28</SupportedOSPlatformVersion>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+
+    <!-- Machine paths come from the environment or the command line, never from the repository. The build needs JDK 17 or 21. -->
+    <JavaSdkDirectory Condition="'$(JavaSdkDirectory)' == '' and '$(RS_JDK_HOME)' != ''">$(RS_JDK_HOME)</JavaSdkDirectory>
+    <AndroidSdkDirectory Condition="'$(AndroidSdkDirectory)' == '' and '$(ANDROID_HOME)' != ''">$(ANDROID_HOME)</AndroidSdkDirectory>
+  </PropertyGroup>
+</Project>

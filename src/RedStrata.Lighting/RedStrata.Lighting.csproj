@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>RedStrata lighting: budgeted voxel sky and block light propagation (BFS add/remove) feeding mesh vertex light.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\RedStrata.World\RedStrata.World.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RedStrata.Lighting.Tests" />
+    <InternalsVisibleTo Include="RedStrata.View" />
+    <InternalsVisibleTo Include="RedStrata.View.Tests" />
+  </ItemGroup>
+</Project>

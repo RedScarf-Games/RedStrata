@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>RedStrata in-game UI: immediate-mode widgets, theme and screen stack drawn through HudRenderer.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\RedStrata.Platform\RedStrata.Platform.csproj" />
+    <ProjectReference Include="..\RedStrata.Render.GL\RedStrata.Render.GL.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RedStrata.UI.Tests" />
+  </ItemGroup>
+</Project>

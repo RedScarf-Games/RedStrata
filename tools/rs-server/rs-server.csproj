@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>rs-server</AssemblyName>
+    <Description>RedStrata dedicated server command-line host: config, identity and run.</Description>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RsAotAnalyzers)' == 'true'">
+    <PublishAot>true</PublishAot>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RedStrata.Core\RedStrata.Core.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Net\RedStrata.Net.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Server\RedStrata.Server.csproj" />
+  </ItemGroup>
+</Project>

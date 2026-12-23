@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Voxel world model for RedStrata: layout, content-agnostic ids, base field, terrain overlay, block palettes, objects, change journal, snapshots, residency and activity.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedStrata.Core\RedStrata.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RedStrata.World.Tests" />
+    <InternalsVisibleTo Include="RedStrata.Hosting" />
+    <InternalsVisibleTo Include="RedStrata.Simulation" />
+    <InternalsVisibleTo Include="RedStrata.Simulation.Tests" />
+    <InternalsVisibleTo Include="RedStrata.Lighting" />
+    <InternalsVisibleTo Include="RedStrata.Lighting.Tests" />
+  </ItemGroup>
+</Project>

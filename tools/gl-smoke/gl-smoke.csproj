@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>RedStrata.Tools.GlSmoke</RootNamespace>
+    <Description>Opens a Win32 window, prints the OpenGL version and renderer, and animates the clear colour.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RedStrata.Platform\RedStrata.Platform.csproj" />
+    <ProjectReference Include="..\..\src\RedStrata.Platform.Win32\RedStrata.Platform.Win32.csproj" />
+  </ItemGroup>
+</Project>
