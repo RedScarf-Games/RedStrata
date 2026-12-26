@@ -6,6 +6,9 @@ using RedStrata.World.Voxels;
 
 namespace RedStrata.Replication.Session;
 
+/// <summary>Takes a message of the game that the server sent. <paramref name="body"/> is valid during the call.</summary>
+public delegate void SessionMessageHandler(byte type, ReadOnlySpan<byte> body);
+
 /// <summary>Client side of the session: handshake, chunk application, entity forwarding, acks, intents and player inputs.</summary>
 public sealed class ClientSession
 {
@@ -48,6 +51,18 @@ public sealed class ClientSession
 
     /// <summary>What was wrong with a welcome or a rejection that could not be read; null while all were good. The session never gets ready then.</summary>
     public string? Fault { get; private set; }
+
+    /// <summary>
+    /// Makes <see cref="HelloMessage.Login"/> when the transport is connected, from the <see cref="NetClient.Binding"/> of the connection.
+    /// An exception comes out of <see cref="Update"/>. Null: the login of the hello is sent as it is.
+    /// </summary>
+    public Func<ReadOnlyMemory<byte>, ReadOnlyMemory<byte>>? Login { get; init; }
+
+    /// <summary>
+    /// Gets the messages of the game, type and body, from <see cref="Update"/> and in the order of the server. The span is valid during the
+    /// call. It must not dispose what the session uses.
+    /// </summary>
+    public SessionMessageHandler? MessageReceived { get; init; }
 
     /// <summary>Set when the server rejects the handshake.</summary>
     public SessionRejectReason? RejectReason { get; private set; }
@@ -159,7 +174,9 @@ public sealed class ClientSession
                 if (!_helloSent)
                 {
                     _helloSent = true;
-                    _net.Send(SessionMessages.ChannelControl, SessionMessages.EncodeHello(_hello with { ProtocolVersion = SessionMessages.WireVersion(_hello.ProtocolVersion) }));
+                    HelloMessage hello = _hello with { ProtocolVersion = SessionMessages.WireVersion(_hello.ProtocolVersion) };
+                    if (Login is not null) hello = hello with { Login = Login(_net.Binding) };
+                    _net.Send(SessionMessages.ChannelControl, SessionMessages.EncodeHello(in hello));
                 }
 
                 break;
@@ -228,6 +245,11 @@ public sealed class ClientSession
             {
                 Fault ??= "malformed rejection";
             }
+        }
+        else if (payload[0] == SessionMessages.TypeMessage && IsReady)
+        {
+            if (payload.Length < 2) Fault ??= "a message without a type";
+            else MessageReceived?.Invoke(payload[1], payload[2..]);
         }
     }
 }

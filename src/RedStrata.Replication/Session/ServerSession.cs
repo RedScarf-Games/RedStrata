@@ -106,6 +106,17 @@ public sealed class ServerSession
         return _state == State.Ready && _net.Send(_connection, SessionMessages.ChannelEntities, payload);
     }
 
+    /// <summary>
+    /// Sends a message of the game: u8 type and the body. Once sent it arrives, and in order, unless the connection ends. The client
+    /// has the welcome before it. False when nothing was sent: the session is not ready, or too much is on the way; then a later call works.
+    /// </summary>
+    /// <param name="message">The whole payload; the first byte is <see cref="SessionMessages.TypeMessage"/>.</param>
+    public bool SendMessage(ReadOnlySpan<byte> message)
+    {
+        if (message.Length < 2 || message[0] != SessionMessages.TypeMessage) throw new ArgumentException("Not a message of a game.", nameof(message));
+        return _state == State.Ready && _net.Send(_connection, SessionMessages.ChannelControl, message);
+    }
+
     /// <summary>Removes and returns the oldest queued intent payload (including its type byte).</summary>
     public bool TryTakeIntent(out byte[] intent)
     {

@@ -377,7 +377,7 @@ public static class HostingRegionDataTests
 
     /// <summary>Kinds that nobody registered count too. The region keeps what is on disk, and the others are saved.</summary>
     [Test]
-    public static void ARegionTakesAtMost64Kinds()
+    public static void ARegionTakesAtMost1024Kinds()
     {
         InTemp(root =>
         {
@@ -402,8 +402,8 @@ public static class HostingRegionDataTests
             }
 
             SaveWith(Kinds("a", 40), true);
-            SaveWith(Kinds("b", 25), false);
-            SaveWith(Kinds("b", 24), true);
+            SaveWith(Kinds("b", 985), false);
+            SaveWith(Kinds("b", 984), true);
 
             var last = new Bytes("a39");
             using HostedWorld after = Open(root, last);
@@ -542,13 +542,13 @@ public static class HostingRegionDataTests
             {
                 [new Bytes("")], [new Bytes("a b")], [new Bytes("\u00e4")], [new Bytes(new string('a', 65))], [new Bytes("a", max: 0)],
                 [new Bytes("a", max: 16 * 1024 * 1024 + 1)], [new Bytes("a"), new Bytes("a")],
-                Enumerable.Range(0, 65).Select(i => (IRegionData)new Bytes("k" + i)).ToArray(),
+                Enumerable.Range(0, 1025).Select(i => (IRegionData)new Bytes("k" + i)).ToArray(),
             })
             {
                 Assert.Throws<ArgumentException>(() => Open(root, bad));
             }
 
-            using HostedWorld world = Open(root, Enumerable.Range(0, 64).Select(i => (IRegionData)new Bytes("k" + i)).ToArray());
+            using HostedWorld world = Open(root, Enumerable.Range(0, 1024).Select(i => (IRegionData)new Bytes("k" + i)).ToArray());
         });
     }
 

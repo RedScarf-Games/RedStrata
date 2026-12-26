@@ -324,6 +324,22 @@ public sealed class SessionTests
     }
 
     [Test]
+    public void Session_HelloCarriesTheLogin()
+    {
+        byte[] sent = SessionMessages.EncodeHello(new HelloMessage(1, 2, 3, "ann") { Login = new byte[] { 9, 8 } });
+        Assert.True(SessionMessages.TryDecodeHello(sent, out HelloMessage hello));
+        Assert.Equal("ann", hello.Name);
+        Assert.True(hello.Login.Span.SequenceEqual(new byte[] { 9, 8 }), "the login changed");
+        Assert.False(SessionMessages.TryDecodeHello(sent.AsSpan(0, sent.Length - 1), out _), "truncated login");
+
+        // The hello of an engine that knew no login ends after the name. It has to be read, or its player waits for an answer in vain.
+        byte[] plain = SessionMessages.EncodeHello(new HelloMessage(1, 2, 3, "ann"));
+        Assert.True(SessionMessages.TryDecodeHello(plain.AsSpan(0, plain.Length - 1), out hello));
+        Assert.Equal(0, hello.Login.Length);
+        Assert.Throws<ArgumentException>(() => SessionMessages.EncodeHello(new HelloMessage(1, 2, 3, "ann") { Login = new byte[SessionMessages.MaxLoginBytes + 1] }));
+    }
+
+    [Test]
     public void Session_DecodersRejectGarbage()
     {
         Assert.False(SessionMessages.TryDecodeHello(new byte[] { 0x01 }, out _), "truncated hello");
@@ -335,10 +351,16 @@ public sealed class SessionTests
             Assert.Equal(reason, read);
         }
 
-        foreach (byte unknown in new byte[] { 9, 255 })
+        foreach (byte unknown in new byte[] { 10, 127 })
         {
             Assert.True(SessionMessages.TryDecodeReject(new byte[] { 0x03, unknown }, out SessionRejectReason read), "unknown reason");
             Assert.Equal(SessionRejectReason.None, read);
+        }
+
+        foreach (byte game in new byte[] { 128, 255 })
+        {
+            Assert.True(SessionMessages.TryDecodeReject(new byte[] { 0x03, game }, out SessionRejectReason read), "reason of a game");
+            Assert.Equal((SessionRejectReason)game, read);
         }
 
         Assert.False(SessionMessages.TryDecodeReject(new byte[] { 0x03, 7, 0 }, out _), "reject with a trailing byte");

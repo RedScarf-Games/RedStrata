@@ -26,7 +26,7 @@ namespace RedStrata.Server;
 /// and runs a fixed-rate tick loop. Call <see cref="Step"/> directly or <see cref="Run"/>.
 /// The socket is not owned and is not disposed.
 /// </summary>
-public sealed partial class GameServer : IDisposable
+public sealed partial class GameServer : IDisposable, IPlayerLink
 {
     /// <summary>What a datagram holds beside one message: packet header, seal and frame header are 51 bytes.</summary>
     private const int PacketOverheadBytes = 64;
@@ -43,7 +43,11 @@ public sealed partial class GameServer : IDisposable
     private readonly PlayerAdmitter _admitter;
     private readonly LanDiscoveryResponder? _discovery;
     private readonly ByteWriter _writer = new(4096);
+
+    /// <summary>For messages of the game, which a system may send at any time.</summary>
+    private readonly ByteWriter _message = new(256);
     private readonly Dictionary<ConnectionId, ConnectionLink> _links = new();
+    private readonly Dictionary<Entity, ConnectionLink> _byPlayer = new();
     private readonly List<Double3> _focus = new();
     private ulong _tick;
     private bool _worldSaveFails;
@@ -72,6 +76,10 @@ public sealed partial class GameServer : IDisposable
             throw new ArgumentOutOfRangeException(nameof(opts), "ViewRadiusChunks must be in 0..32.");
         if (opts.MaxPlayers <= 0 || opts.TickRate <= 0)
             throw new ArgumentOutOfRangeException(nameof(opts), "MaxPlayers and TickRate must be positive.");
+        if (opts.MaxNameBytes is < 1 or > SessionMessages.MaxNameBytes)
+            throw new ArgumentOutOfRangeException(nameof(opts), "MaxNameBytes must be in 1.." + SessionMessages.MaxNameBytes + ".");
+        if (opts.IntentsPerTick is < 1 or > SessionMessages.MaxIntentsWaiting)
+            throw new ArgumentOutOfRangeException(nameof(opts), "IntentsPerTick must be in 1.." + SessionMessages.MaxIntentsWaiting + ".");
         int worldRate = opts.HostedWorld.Simulation.TickRate;
         if (opts.TickRate != worldRate)
         {
@@ -85,7 +93,7 @@ public sealed partial class GameServer : IDisposable
         SessionMessages.Validate(opts.NetConfig);
         var codecs = new ComponentCodecRegistry();
         _codecs = codecs;
-        _ctx = new GameServerContext(codecs);
+        _ctx = new GameServerContext(codecs) { MaxMessageBytes = Math.Max(0, opts.NetConfig.MaxMessageSize - 2) };
 
         // The world exists before modules register so that Register can read ctx.Voxels, ctx.Collision, etc.
         // Its identity check is deferred until the codecs are frozen below.
@@ -124,10 +132,15 @@ public sealed partial class GameServer : IDisposable
         _byteBudget = Math.Clamp(opts.EntityBudgetBytes, 256, opts.NetConfig.Mtu - PacketOverheadBytes);
         _replicator = new EntityReplicator(codecs, _world.Entities, e => _ctx.PositionOf(e), replication);
 
-        _admitter = new PlayerAdmitter(_world.Entities, _ctx, opts.BanList, opts.MaxPlayers, () => _tick, _world, _codecs, _log);
-        _world.Capturing += _admitter.StageOnline;
         var handshake = new ServerHandshake(opts.NetConfig, opts.Crypto, opts.IdentityKey, (addr, payload) => NetReason.None);
         _net = new NetServer(opts.NetConfig, socket, handshake, clock, metrics);
+        _admitter = new PlayerAdmitter(_world.Entities, _ctx, opts.BanList, opts.MaxPlayers, () => _tick, _world, _codecs, _log)
+        {
+            MaxNameBytes = opts.MaxNameBytes,
+            Net = _net,
+        };
+        _world.Capturing += _admitter.StageOnline;
+        _ctx.Link = this;
 
         if (opts.LanDiscovery)
         {
@@ -294,6 +307,7 @@ public sealed partial class GameServer : IDisposable
             _net.Disconnect(link.Session.Connection, NetReason.Shutdown);
         }
         _links.Clear();
+        _byPlayer.Clear();
         try
         {
             if (!TrySave(out WorldSaveException? error))
@@ -307,6 +321,7 @@ public sealed partial class GameServer : IDisposable
             _world.Capturing -= _admitter.StageOnline;
             _world.Dispose();
             _writer.Dispose();
+            _message.Dispose();
             _discovery?.Dispose();
             _log.Info("server stopped at tick " + _tick);
         }

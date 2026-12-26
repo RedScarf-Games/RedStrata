@@ -28,7 +28,8 @@ internal sealed class PlayRig : IDisposable
     private long _serverTicks;
     private ushort _nextPort = 4000;
 
-    public PlayRig(int tickRate = 60, int viewRadius = 2, IDatagramSocket? socket = null, IClock? clock = null, int seed = 1, bool smooth = false)
+    public PlayRig(int tickRate = 60, int viewRadius = 2, IDatagramSocket? socket = null, IClock? clock = null, int seed = 1, bool smooth = false,
+        int maxNameBytes = GameServerOptions.DefaultMaxNameBytes, int intentsPerTick = 16)
     {
         Sim = new SimulatedNetwork(new SimulatedNetworkOptions { Seed = seed });
         TickRate = tickRate;
@@ -47,6 +48,8 @@ internal sealed class PlayRig : IDisposable
                 Simulation = new SimulationOptions(TickRate: tickRate),
             },
             TickRate = tickRate,
+            MaxNameBytes = maxNameBytes,
+            IntentsPerTick = intentsPerTick,
             IdentityKey = _key,
             Crypto = BclCryptoProvider.Instance,
             LanDiscovery = false,
@@ -93,9 +96,9 @@ internal sealed class PlayRig : IDisposable
         };
 
     /// <summary>Adds a client. <paramref name="speed"/> is how fast its clock runs.</summary>
-    public Player Add(string name, double speed = 1, int frameMs = 7)
+    public Player Add(string name, double speed = 1, int frameMs = 7, Func<ReadOnlyMemory<byte>, ReadOnlyMemory<byte>>? login = null)
     {
-        var player = new Player(RemoteWorld.Connect(Options(name, new ScaledClock(Sim, speed))), frameMs);
+        var player = new Player(RemoteWorld.Connect(Options(name, new ScaledClock(Sim, speed)) with { Login = login }), frameMs);
         _players.Add(player);
         return player;
     }

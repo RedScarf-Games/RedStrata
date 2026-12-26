@@ -14,8 +14,6 @@ namespace RedStrata.Server;
 
 public sealed partial class GameServer
 {
-    private const int MaxIntentsPerSessionPerTick = 16;
-
     /// <summary>Entities that were too large to be sent, see <see cref="GameServerContext.Replicate"/>.</summary>
     public long OversizedEntities => _replicator.OversizedEntities;
 
@@ -158,6 +156,7 @@ public sealed partial class GameServer
             case NetEventType.Disconnected:
                 if (_links.Remove(ev.Connection, out ConnectionLink? gone))
                 {
+                    if (_admitter.TryGetEntity(ev.Connection, out Entity leaving)) _byPlayer.Remove(leaving);
                     try
                     {
                         gone.Session.HandleEvent(in ev);
@@ -177,10 +176,27 @@ public sealed partial class GameServer
             default:
                 if (_links.TryGetValue(ev.Connection, out ConnectionLink? link))
                 {
+                    bool joined = link.Session.IsReady;
                     link.Session.HandleEvent(in ev);
+                    if (!joined && link.Session.IsReady && _admitter.TryGetEntity(ev.Connection, out Entity player))
+                    {
+                        _byPlayer[player] = link;
+                        _ctx.RaisePlayerJoined(player);
+                    }
                 }
                 break;
         }
+    }
+
+    /// <inheritdoc />
+    bool IPlayerLink.TrySend(Entity player, byte type, ReadOnlySpan<byte> body)
+    {
+        if (!_byPlayer.TryGetValue(player, out ConnectionLink? link) || link.Dropping) return false;
+        _message.Reset();
+        _message.WriteU8(SessionMessages.TypeMessage);
+        _message.WriteU8(type);
+        _message.WriteBytes(body);
+        return link.Session.SendMessage(_message.WrittenSpan);
     }
 
     private void PumpIntents()
@@ -188,7 +204,7 @@ public sealed partial class GameServer
         foreach (var link in _links.Values)
         {
             var session = link.Session;
-            for (int i = 0; i < MaxIntentsPerSessionPerTick; i++)
+            for (int i = 0; i < _opts.IntentsPerTick; i++)
             {
                 if (!session.TryTakeIntent(out byte[] raw)) break;
                 if (raw.Length < 2)

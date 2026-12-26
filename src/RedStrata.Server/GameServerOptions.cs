@@ -18,6 +18,15 @@ public sealed class GameServerOptions
     /// <summary>Maximum simultaneously admitted players.</summary>
     public int MaxPlayers { get; init; } = 16;
 
+    /// <summary>Value of <see cref="MaxNameBytes"/> when it is not set.</summary>
+    public const int DefaultMaxNameBytes = 32;
+
+    /// <summary>Longest player name in UTF-8 bytes, 1 to 128.</summary>
+    public int MaxNameBytes { get; init; } = DefaultMaxNameBytes;
+
+    /// <summary>Intents taken from each player per tick, 1 to 256. The others wait for the next tick.</summary>
+    public int IntentsPerTick { get; init; } = 16;
+
     private readonly int? _tickRate;
 
     /// <summary>

@@ -12,7 +12,11 @@ namespace RedStrata.Replication.Session;
 public readonly record struct SessionDescriptor(uint ProtocolVersion, ulong ContentHash, ulong SchemaHash, uint TickRate, ulong Seed);
 
 /// <summary>Decoded GameHello body sent by a client.</summary>
-public readonly record struct HelloMessage(uint ProtocolVersion, ulong ContentHash, ulong SchemaHash, string Name);
+public readonly record struct HelloMessage(uint ProtocolVersion, ulong ContentHash, ulong SchemaHash, string Name)
+{
+    /// <summary>What the game sends to prove who the player is, at most <see cref="SessionMessages.MaxLoginBytes"/>. The engine does not read it.</summary>
+    public ReadOnlyMemory<byte> Login { get; init; }
+}
 
 /// <summary>Decoded GameWelcome body sent by the server.</summary>
 public readonly record struct WelcomeMessage(uint TickRate, ulong Seed, ulong ServerTick, uint NetId);
@@ -38,6 +42,12 @@ public enum SessionRejectReason : byte
     RecordUnavailable = 7,
     /// <summary>A newer version of the server saved the state of the player. This one leaves it alone.</summary>
     RecordTooNew = 8,
+    /// <summary>The game refuses the player and says no more.</summary>
+    LoginRefused = 9,
+    /// <summary>
+    /// First value for reasons of a game: this one and all above it, up to 255. The engine carries them to the client and gives them no meaning.
+    /// </summary>
+    FirstOfGame = 128,
 }
 
 /// <summary>Wire type identifiers and codecs for session control messages.</summary>
@@ -48,9 +58,9 @@ public static class SessionMessages
     /// Number of the engine's own wire format. It rises when an older peer would misread a message. Version 4 has chunks with
     /// partly filled cells, player inputs, the ready message, chunk messages that carry their order, snapshots that count the
     /// intents taken, flag a complete own state and have no base snapshot (what they do not name stays), and acknowledgements with a 32-bit mask of the
-    /// snapshots before the named one.
+    /// snapshots before the named one. Version 5 adds the login of a hello and the messages of a game from the server.
     /// </summary>
-    public const uint EngineWireVersion = 4;
+    public const uint EngineWireVersion = 5;
 
     /// <summary>GameHello, client to server.</summary>
     public const byte TypeHello = 0x01;
@@ -73,6 +83,9 @@ public static class SessionMessages
     /// </summary>
     public const byte TypeInput = 0x31;
 
+    /// <summary>Message of the game, server to client, on the control channel: u8 type and the body.</summary>
+    public const byte TypeMessage = 0x32;
+
     /// <summary>Control channel (ReliableOrdered).</summary>
     public const byte ChannelControl = 0;
     /// <summary>Entity channel (UnreliableSequenced), server to client.</summary>
@@ -82,8 +95,10 @@ public static class SessionMessages
     /// <summary>Chunk channel (ReliableUnordered).</summary>
     public const byte ChannelChunks = 3;
 
-    /// <summary>Maximum UTF-8 bytes accepted for a player name.</summary>
-    public const int MaxNameBytes = 32;
+    /// <summary>Maximum UTF-8 bytes of a player name in a hello. A server may allow less.</summary>
+    public const int MaxNameBytes = 128;
+    /// <summary>Maximum size of <see cref="HelloMessage.Login"/>.</summary>
+    public const int MaxLoginBytes = 4096;
     /// <summary>Maximum total size of an intent payload including its type byte.</summary>
     public const int MaxIntentBytes = 4096;
     /// <summary>
@@ -131,7 +146,7 @@ public static class SessionMessages
     internal static uint WireVersion(uint protocolVersion) =>
         (uint)Hash64.Mix(EngineWireVersion, protocolVersion) | 0x8000_0000;
 
-    /// <summary>Encodes a GameHello. Throws ArgumentException if the name exceeds <see cref="MaxNameBytes"/>.</summary>
+    /// <summary>Encodes a GameHello. Throws ArgumentException if the name exceeds <see cref="MaxNameBytes"/> or the login <see cref="MaxLoginBytes"/>.</summary>
     public static byte[] EncodeHello(in HelloMessage hello)
     {
         if (Encoding.UTF8.GetByteCount(hello.Name) > MaxNameBytes)
@@ -139,12 +154,14 @@ public static class SessionMessages
             throw new ArgumentException("Player name exceeds the session limit.", nameof(hello));
         }
 
+        if (hello.Login.Length > MaxLoginBytes) throw new ArgumentException("The login exceeds " + MaxLoginBytes + " bytes.", nameof(hello));
         var w = new ByteWriter(64);
         w.WriteU8(TypeHello);
         w.WriteVarU32(hello.ProtocolVersion);
         w.WriteU64(hello.ContentHash);
         w.WriteU64(hello.SchemaHash);
         w.WriteString(hello.Name);
+        w.WriteBlob(hello.Login.Span);
         return w.ToArray();
     }
 
@@ -201,8 +218,11 @@ public static class SessionMessages
             ulong content = r.ReadU64();
             ulong schema = r.ReadU64();
             string name = r.ReadString(MaxNameBytes);
+
+            // An engine before version 5 sends no login. It must still get the answer that its version differs.
+            byte[] login = r.Remaining == 0 ? [] : r.ReadBlob(MaxLoginBytes).ToArray();
             r.ExpectEnd();
-            hello = new HelloMessage(version, content, schema, name);
+            hello = new HelloMessage(version, content, schema, name) { Login = login };
             return true;
         }
         catch (WireFormatException)
@@ -253,7 +273,7 @@ public static class SessionMessages
             return false;
         }
 
-        if (payload[1] <= (byte)SessionRejectReason.RecordTooNew) reason = (SessionRejectReason)payload[1];
+        if (payload[1] is <= (byte)SessionRejectReason.LoginRefused or >= (byte)SessionRejectReason.FirstOfGame) reason = (SessionRejectReason)payload[1];
         return true;
     }
 

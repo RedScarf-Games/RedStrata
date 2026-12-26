@@ -302,6 +302,11 @@ public sealed class HandshakeSession
     public IPacketProtector ReceiveProtector { get; }
     /// <summary>Peer's static identity (e.g. server public-key fingerprint; client identity if any). May be empty.</summary>
     public ReadOnlyMemory<byte> PeerIdentity { get; }
+    /// <summary>
+    /// 32 bytes that only the two ends of this session know, the same at both and new for each session; empty when the handshake makes
+    /// none. A login that signs them proves something for this connection only: nobody in between can pass it on to another one.
+    /// </summary>
+    public ReadOnlyMemory<byte> Binding { get; init; }
     /// <summary>Application connect payload sent by the client (server side), empty on the client side.</summary>
     public ReadOnlyMemory<byte> ConnectPayload { get; }
 }

@@ -367,7 +367,7 @@ public sealed class RemoteWorldTests
             Assert.Equal(0, silent.StepsDue());
         }
 
-        Assert.Throws<ArgumentException>(() => RemoteWorld.Connect(rig.Options(new string('x', 40))));
+        Assert.Throws<ArgumentException>(() => RemoteWorld.Connect(rig.Options(new string('x', 129))));
         Assert.Throws<ArgumentException>(() => RemoteWorld.Connect(rig.Options("eve") with { ViewRadius = 1 }));
         Assert.Throws<ArgumentException>(() => RemoteWorld.Connect(rig.Options("eve") with { NetConfig = new NetConfig { Mtu = 100 }, Socket = null }));
     }

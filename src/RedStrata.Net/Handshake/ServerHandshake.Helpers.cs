@@ -112,7 +112,7 @@ public sealed partial class ServerHandshake
         IAead receiveAead = HandshakeKeys.CreateAead(_crypto, entry.Keys.ClientToServer);
         var send = new AeadPacketProtector(sendAead, entry.Keys.ServerToClient.AsSpan(HandshakeKeys.DirectionSize - 4, 4));
         var receive = new AeadPacketProtector(receiveAead, entry.Keys.ClientToServer.AsSpan(HandshakeKeys.DirectionSize - 4, 4));
-        var session = new HandshakeSession(from, token, send, receive, entry.ClientPublicKey, payload);
+        var session = new HandshakeSession(from, token, send, receive, entry.ClientPublicKey, payload) { Binding = entry.Keys.Binding };
         return HandshakeResult.Complete(session);
     }
 }

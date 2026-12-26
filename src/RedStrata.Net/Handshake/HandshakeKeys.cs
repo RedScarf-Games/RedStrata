@@ -11,12 +11,16 @@ internal sealed class HandshakeKeys
 {
     public const int DirectionSize = 20;
     public const int FinishKeySize = 32;
+    public const int BindingSize = 32;
 
     public byte[] ClientToServer { get; } = new byte[DirectionSize];
     public byte[] ServerToClient { get; } = new byte[DirectionSize];
     public byte[] HandshakeClientToServer { get; } = new byte[DirectionSize];
     public byte[] HandshakeServerToClient { get; } = new byte[DirectionSize];
     public byte[] FinishKey { get; } = new byte[FinishKeySize];
+
+    /// <summary>See <see cref="HandshakeSession.Binding"/>. The session keeps it, so <see cref="Clear"/> leaves it alone.</summary>
+    public byte[] Binding { get; } = new byte[BindingSize];
 
     /// <summary>Derives all handshake keys. <paramref name="salt64"/> is clientRandom || serverRandom.</summary>
     public static HandshakeKeys Derive(ICryptoProvider crypto, ReadOnlySpan<byte> sharedSecret, ReadOnlySpan<byte> salt64)
@@ -27,6 +31,7 @@ internal sealed class HandshakeKeys
         crypto.Hkdf(sharedSecret, salt64, "redstrata/1 hs c2s"u8, keys.HandshakeClientToServer);
         crypto.Hkdf(sharedSecret, salt64, "redstrata/1 hs s2c"u8, keys.HandshakeServerToClient);
         crypto.Hkdf(sharedSecret, salt64, "redstrata/1 finish"u8, keys.FinishKey);
+        crypto.Hkdf(sharedSecret, salt64, "redstrata/1 binding"u8, keys.Binding);
         return keys;
     }
 

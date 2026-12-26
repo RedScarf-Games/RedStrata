@@ -18,8 +18,11 @@ namespace RedStrata.Server;
 /// </summary>
 public sealed class PlayerAdmitter : ISessionAdmitter
 {
-    /// <summary>Longest accepted player name in UTF-8 bytes.</summary>
-    public const int MaxNameBytes = SessionMessages.MaxNameBytes;
+    /// <summary>Longest accepted player name in UTF-8 bytes, up to <see cref="SessionMessages.MaxNameBytes"/>.</summary>
+    public int MaxNameBytes { get; init; } = GameServerOptions.DefaultMaxNameBytes;
+
+    /// <summary>Tells where a connection comes from. Null: <see cref="JoinRequest"/> has no address and no binding.</summary>
+    internal NetServer? Net { get; init; }
 
     /// <summary>
     /// Most records of players who left that are kept in memory because they could not be written. One more drops the
@@ -315,6 +318,9 @@ public sealed class PlayerAdmitter : ISessionAdmitter
         if (_refused.Add(pid)) _log.Error("player " + PlayerNames.Quoted(name) + " cannot join: " + reason);
     }
 
+    private bool IsAllowed(string name) =>
+        name.Length > 0 && Encoding.UTF8.GetByteCount(name) <= MaxNameBytes && PlayerNames.IsPlain(name);
+
     /// <inheritdoc />
     public bool TryAdmit(ConnectionId connection, in HelloMessage hello, out SessionRejectReason reason, out uint netId, out ulong serverTick)
     {
@@ -323,7 +329,7 @@ public sealed class PlayerAdmitter : ISessionAdmitter
         reason = SessionRejectReason.None;
 
         string name = hello.Name ?? string.Empty;
-        if (name.Length == 0 || Encoding.UTF8.GetByteCount(name) > MaxNameBytes || !PlayerNames.IsPlain(name))
+        if (!IsAllowed(name))
         {
             reason = SessionRejectReason.NameRejected;
             return false;
@@ -332,8 +338,38 @@ public sealed class PlayerAdmitter : ISessionAdmitter
         if (_players.ContainsKey(connection)) { reason = SessionRejectReason.NameRejected; return false; }
         if (_players.Count >= _maxPlayers) { reason = SessionRejectReason.ServerFull; return false; }
 
-        // v1 identity: PersistentId is a hash of the name. Insecure, as any name can be claimed.
-        ulong pid = XxHash64.Compute(Encoding.UTF8.GetBytes(name));
+        ulong pid;
+        if (_ctx.AdmitPlayer is { } admit)
+        {
+            NetAddress address = default;
+            ReadOnlyMemory<byte> binding = default;
+            if (Net is not null && !Net.TryGetPeer(connection, out address, out binding))
+            {
+                reason = SessionRejectReason.LoginRefused; // gone already
+                return false;
+            }
+
+            JoinDecision decision = admit(new JoinRequest(name, hello.Login, binding, connection, address));
+            if (!decision.Accepted)
+            {
+                reason = decision.Reason;
+                return false;
+            }
+
+            pid = decision.PlayerId;
+            if (decision.Name is { } given && given != name)
+            {
+                name = given;
+                if (!IsAllowed(name)) { reason = SessionRejectReason.NameRejected; return false; }
+                if (_bans.Contains(name)) { reason = SessionRejectReason.Banned; return false; }
+            }
+        }
+        else
+        {
+            // Without a login the id is a hash of the name. Insecure, as any name can be claimed.
+            pid = XxHash64.Compute(Encoding.UTF8.GetBytes(name));
+        }
+
         if (_usedPids.Contains(pid)) { reason = SessionRejectReason.NameRejected; return false; }
 
         if (_ctx.SpawnPlayer is null)
@@ -343,7 +379,7 @@ public sealed class PlayerAdmitter : ISessionAdmitter
         }
         // Before the spawn: a player who is refused leaves nothing behind.
         if (!TryFindRecord(pid, name, out byte[]? record, out reason)) return false;
-        Entity entity = _ctx.SpawnPlayer(new PlayerJoin(name, connection));
+        Entity entity = _ctx.SpawnPlayer(new PlayerJoin(name, connection) { PlayerId = pid });
         try
         {
             if (record is not null) PlayerRecords.TryApply(_entities, entity, _codecs, record, _world.UnknownComponents);
