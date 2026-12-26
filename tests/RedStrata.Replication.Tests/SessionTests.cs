@@ -351,7 +351,7 @@ public sealed class SessionTests
             Assert.Equal(reason, read);
         }
 
-        foreach (byte unknown in new byte[] { 10, 127 })
+        foreach (byte unknown in new byte[] { 13, 127 })
         {
             Assert.True(SessionMessages.TryDecodeReject(new byte[] { 0x03, unknown }, out SessionRejectReason read), "unknown reason");
             Assert.Equal(SessionRejectReason.None, read);

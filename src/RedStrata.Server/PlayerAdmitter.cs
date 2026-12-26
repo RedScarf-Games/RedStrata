@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Threading.Tasks;
 using RedStrata.Core.Diagnostics;
 using RedStrata.Core.Serialization;
 using RedStrata.Entities;
@@ -24,6 +25,12 @@ public sealed class PlayerAdmitter : ISessionAdmitter
     /// <summary>Tells where a connection comes from. Null: <see cref="JoinRequest"/> has no address and no binding.</summary>
     internal NetServer? Net { get; init; }
 
+    /// <summary>Removes a player whose place another connection takes, and must call <see cref="Release"/>. Null: only that is called.</summary>
+    internal Action<ConnectionId, SessionRejectReason>? Dismiss { get; init; }
+
+    /// <summary>Ticks after which a player whose login is not decided is refused.</summary>
+    internal ulong LoginTicks { get; init; } = ulong.MaxValue;
+
     /// <summary>
     /// Most records of players who left that are kept in memory because they could not be written. One more drops the
     /// oldest, which is logged. Bounds the memory to 4 MiB.
@@ -39,7 +46,10 @@ public sealed class PlayerAdmitter : ISessionAdmitter
     private readonly HostedWorld _world;
     private readonly ComponentCodecRegistry _codecs;
     private readonly Dictionary<ConnectionId, (Entity Entity, ulong Pid, string Name)> _players = new();
-    private readonly HashSet<ulong> _usedPids = new();
+    private readonly Dictionary<ulong, ConnectionId> _online = new();
+
+    /// <summary>Connections whose login the game has not decided, and since when.</summary>
+    private readonly Dictionary<ConnectionId, (Task<JoinDecision> Answer, ulong Since)> _waiting = new();
 
     /// <summary>
     /// Players who left and whose record is not on disk yet, oldest first. The world holds the records. A player who is online
@@ -111,9 +121,10 @@ public sealed class PlayerAdmitter : ISessionAdmitter
     /// </summary>
     public void Release(ConnectionId connection)
     {
+        _waiting.Remove(connection);
         if (!_players.Remove(connection, out var p)) return;
         _log.Info("player left: " + PlayerNames.Quoted(p.Name) + " conn " + connection.Value);
-        _usedPids.Remove(p.Pid);
+        _online.Remove(p.Pid);
         _unencodable.Remove(p.Pid);
         RaiseLeft(p.Entity); // before the record is made, so it has what the game changes
         if (_entities.IsAlive(p.Entity))
@@ -322,23 +333,49 @@ public sealed class PlayerAdmitter : ISessionAdmitter
         name.Length > 0 && Encoding.UTF8.GetByteCount(name) <= MaxNameBytes && PlayerNames.IsPlain(name);
 
     /// <inheritdoc />
-    public bool TryAdmit(ConnectionId connection, in HelloMessage hello, out SessionRejectReason reason, out uint netId, out ulong serverTick)
+    public SessionAdmission Admit(ConnectionId connection, in HelloMessage hello, out SessionRejectReason reason, out uint netId, out ulong serverTick)
     {
         serverTick = _tick();
         netId = 0;
-        reason = SessionRejectReason.None;
-
         string name = hello.Name ?? string.Empty;
-        if (!IsAllowed(name))
+        if (!TryDecide(connection, name, hello.Login, out JoinDecision decision, out reason)) return SessionAdmission.Refused;
+        if (decision.Later is { } answer)
+        {
+            if (!_waiting.TryGetValue(connection, out var wait)) _waiting.Add(connection, wait = (answer, serverTick));
+            if (!answer.IsCompleted)
+            {
+                if (serverTick - wait.Since < LoginTicks) return SessionAdmission.Waiting;
+                _waiting.Remove(connection);
+                _log.Warn("player " + PlayerNames.Quoted(name) + " cannot join: the game did not decide in time");
+                reason = SessionRejectReason.LoginTimeout;
+                return SessionAdmission.Refused;
+            }
+
+            _waiting.Remove(connection);
+            decision = answer.GetAwaiter().GetResult(); // throws what the task threw
+        }
+
+        return Enter(connection, name, in decision, out reason, out netId) ? SessionAdmission.Admitted : SessionAdmission.Refused;
+    }
+
+    /// <summary>Checks the name and asks the game, or gives the answer that the game still owes.</summary>
+    private bool TryDecide(ConnectionId connection, string name, ReadOnlyMemory<byte> login, out JoinDecision decision, out SessionRejectReason reason)
+    {
+        decision = default;
+        reason = SessionRejectReason.None;
+        if (_waiting.TryGetValue(connection, out var wait))
+        {
+            decision = JoinDecision.Wait(wait.Answer);
+            return true;
+        }
+
+        if (!IsAllowed(name) || _players.ContainsKey(connection))
         {
             reason = SessionRejectReason.NameRejected;
             return false;
         }
         if (_bans.Contains(name)) { reason = SessionRejectReason.Banned; return false; }
-        if (_players.ContainsKey(connection)) { reason = SessionRejectReason.NameRejected; return false; }
-        if (_players.Count >= _maxPlayers) { reason = SessionRejectReason.ServerFull; return false; }
 
-        ulong pid;
         if (_ctx.AdmitPlayer is { } admit)
         {
             NetAddress address = default;
@@ -349,34 +386,51 @@ public sealed class PlayerAdmitter : ISessionAdmitter
                 return false;
             }
 
-            JoinDecision decision = admit(new JoinRequest(name, hello.Login, binding, connection, address));
-            if (!decision.Accepted)
-            {
-                reason = decision.Reason;
-                return false;
-            }
-
-            pid = decision.PlayerId;
-            if (decision.Name is { } given && given != name)
-            {
-                name = given;
-                if (!IsAllowed(name)) { reason = SessionRejectReason.NameRejected; return false; }
-                if (_bans.Contains(name)) { reason = SessionRejectReason.Banned; return false; }
-            }
+            decision = admit(new JoinRequest(name, login, binding, connection, address));
         }
         else
         {
             // Without a login the id is a hash of the name. Insecure, as any name can be claimed.
-            pid = XxHash64.Compute(Encoding.UTF8.GetBytes(name));
+            decision = JoinDecision.Accept(XxHash64.Compute(Encoding.UTF8.GetBytes(name)));
         }
 
-        if (_usedPids.Contains(pid)) { reason = SessionRejectReason.NameRejected; return false; }
+        return true;
+    }
 
-        if (_ctx.SpawnPlayer is null)
+    /// <summary>Lets an accepted player into the world, or says why not.</summary>
+    private bool Enter(ConnectionId connection, string name, in JoinDecision decision, out SessionRejectReason reason, out uint netId)
+    {
+        netId = 0;
+        reason = decision.Reason;
+        if (!decision.Accepted) return false;
+        ulong pid = decision.PlayerId;
+        if (decision.Name is { } given && given != name)
+        {
+            name = given;
+            if (!IsAllowed(name)) { reason = SessionRejectReason.NameRejected; return false; }
+            if (_bans.Contains(name)) { reason = SessionRejectReason.Banned; return false; }
+        }
+
+        bool online = _online.TryGetValue(pid, out ConnectionId old);
+        if (_ctx.SpawnPlayer is null || (online && !decision.Replaces))
         {
             reason = SessionRejectReason.NameRejected;
             return false;
         }
+
+        if (!online && _players.Count >= _maxPlayers)
+        {
+            reason = SessionRejectReason.ServerFull;
+            return false;
+        }
+
+        if (online)
+        {
+            _log.Info("player " + PlayerNames.Quoted(name) + " joins again over conn " + connection.Value + ", conn " + old.Value + " ends");
+            Dismiss?.Invoke(old, SessionRejectReason.Replaced);
+            Release(old); // the record of the old one is staged now, and the new one goes on with it
+        }
+
         // Before the spawn: a player who is refused leaves nothing behind.
         if (!TryFindRecord(pid, name, out byte[]? record, out reason)) return false;
         Entity entity = _ctx.SpawnPlayer(new PlayerJoin(name, connection) { PlayerId = pid });
@@ -396,7 +450,7 @@ public sealed class PlayerAdmitter : ISessionAdmitter
 
         netId = _ctx.Replicate(entity);
         _players[connection] = (entity, pid, name);
-        _usedPids.Add(pid);
+        _online.Add(pid, connection);
         _refused.Remove(pid);
         int kept = IndexOfKept(pid);
         if (kept >= 0) _kept.RemoveAt(kept); // the live player carries the state from here on

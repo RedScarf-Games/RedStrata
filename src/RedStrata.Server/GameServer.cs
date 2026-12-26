@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -26,7 +27,7 @@ namespace RedStrata.Server;
 /// and runs a fixed-rate tick loop. Call <see cref="Step"/> directly or <see cref="Run"/>.
 /// The socket is not owned and is not disposed.
 /// </summary>
-public sealed partial class GameServer : IDisposable, IPlayerLink
+public sealed partial class GameServer : IDisposable, IServerLink
 {
     /// <summary>What a datagram holds beside one message: packet header, seal and frame header are 51 bytes.</summary>
     private const int PacketOverheadBytes = 64;
@@ -49,13 +50,16 @@ public sealed partial class GameServer : IDisposable, IPlayerLink
     private readonly Dictionary<ConnectionId, ConnectionLink> _links = new();
     private readonly Dictionary<Entity, ConnectionLink> _byPlayer = new();
     private readonly List<Double3> _focus = new();
+    private readonly List<(ConnectionLink Link, SessionRejectReason Reason)> _kicks = new();
+    private readonly ConcurrentQueue<Action> _posted = new();
+    private volatile bool _saveAsked;
     private ulong _tick;
     private bool _worldSaveFails;
 
     /// <summary>A save was started whose outcome is not noted yet.</summary>
     private bool _saveBegun;
     private bool _autosaving;
-    private bool _disposed;
+    private volatile bool _disposed;
 
     /// <summary>Creates the server, runs module registration and wires all subsystems.</summary>
     /// <param name="opts">Server options.</param>
@@ -80,6 +84,7 @@ public sealed partial class GameServer : IDisposable, IPlayerLink
             throw new ArgumentOutOfRangeException(nameof(opts), "MaxNameBytes must be in 1.." + SessionMessages.MaxNameBytes + ".");
         if (opts.IntentsPerTick is < 1 or > SessionMessages.MaxIntentsWaiting)
             throw new ArgumentOutOfRangeException(nameof(opts), "IntentsPerTick must be in 1.." + SessionMessages.MaxIntentsWaiting + ".");
+        if (opts.LoginSeconds is < 1 or > 14) throw new ArgumentOutOfRangeException(nameof(opts), "LoginSeconds must be in 1..14.");
         int worldRate = opts.HostedWorld.Simulation.TickRate;
         if (opts.TickRate != worldRate)
         {
@@ -138,6 +143,8 @@ public sealed partial class GameServer : IDisposable, IPlayerLink
         {
             MaxNameBytes = opts.MaxNameBytes,
             Net = _net,
+            Dismiss = Dismiss,
+            LoginTicks = (ulong)opts.LoginSeconds * (ulong)opts.TickRate,
         };
         _world.Capturing += _admitter.StageOnline;
         _ctx.Link = this;
@@ -162,6 +169,21 @@ public sealed partial class GameServer : IDisposable, IPlayerLink
 
     /// <summary>Number of admitted players.</summary>
     public int PlayerCount => _admitter.Count;
+
+    /// <summary>True when the world stood in the last step, see <see cref="GameServerContext.PauseWorld"/>.</summary>
+    public bool IsPaused { get; private set; }
+
+    /// <inheritdoc cref="GameServerContext.Post"/>
+    public bool Post(Action action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        if (_disposed) return false;
+        _posted.Enqueue(action);
+        return true;
+    }
+
+    /// <inheritdoc cref="GameServerContext.RequestSave"/>
+    public void RequestSave() => _saveAsked = true;
 
     /// <summary>Module registration context (internal, used by tests).</summary>
     internal GameServerContext Context => _ctx;

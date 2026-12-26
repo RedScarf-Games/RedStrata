@@ -21,7 +21,7 @@ public readonly record struct HelloMessage(uint ProtocolVersion, ulong ContentHa
 /// <summary>Decoded GameWelcome body sent by the server.</summary>
 public readonly record struct WelcomeMessage(uint TickRate, ulong Seed, ulong ServerTick, uint NetId);
 
-/// <summary>Reason a server refuses a client during the session handshake.</summary>
+/// <summary>Reason a server refuses a client during the session handshake, or removes it later.</summary>
 public enum SessionRejectReason : byte
 {
     /// <summary>No reason given.</summary>
@@ -44,6 +44,12 @@ public enum SessionRejectReason : byte
     RecordTooNew = 8,
     /// <summary>The game refuses the player and says no more.</summary>
     LoginRefused = 9,
+    /// <summary>The server removed the player from the game.</summary>
+    Kicked = 10,
+    /// <summary>The same player joined over another connection, which takes the place of this one.</summary>
+    Replaced = 11,
+    /// <summary>The game did not decide in time whether the player may join. Joining again later can succeed.</summary>
+    LoginTimeout = 12,
     /// <summary>
     /// First value for reasons of a game: this one and all above it, up to 255. The engine carries them to the client and gives them no meaning.
     /// </summary>
@@ -66,7 +72,7 @@ public static class SessionMessages
     public const byte TypeHello = 0x01;
     /// <summary>GameWelcome, server to client.</summary>
     public const byte TypeWelcome = 0x02;
-    /// <summary>GameReject, server to client.</summary>
+    /// <summary>GameReject, server to client: instead of a welcome, or later to end the session.</summary>
     public const byte TypeReject = 0x03;
     /// <summary>Ack, client to server, carries the last applied server snapshot id.</summary>
     public const byte TypeAck = 0x04;
@@ -273,7 +279,7 @@ public static class SessionMessages
             return false;
         }
 
-        if (payload[1] is <= (byte)SessionRejectReason.LoginRefused or >= (byte)SessionRejectReason.FirstOfGame) reason = (SessionRejectReason)payload[1];
+        if (payload[1] is <= (byte)SessionRejectReason.LoginTimeout or >= (byte)SessionRejectReason.FirstOfGame) reason = (SessionRejectReason)payload[1];
         return true;
     }
 

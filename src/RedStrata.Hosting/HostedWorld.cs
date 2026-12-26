@@ -593,16 +593,35 @@ public sealed partial class HostedWorld : IDisposable
         if (_capturing) throw new InvalidOperationException("The world cannot tick while a save is starting.");
         LoadOverflowedRegions();
         long now = ++_tick;
-        _elapsed += _tickNanos;
-        KeepRegionsInUse();
-        _bridge.Apply(_elapsed, _viewers.AsSpan(0, _focusCount));
-        ReplayPending();
-        _activity.Update(now, _focus.AsSpan(0, _focusCount), ReadOnlySpan<RegionPos>.Empty, _isResident, _woken, _frozen);
-        foreach (RegionWake wake in _woken) _fluid.RegionStarted(wake.Pos);
+        UpdateRegions();
         _sim.Step();
         _fluid.Tick(checked((ulong)now), _options.FluidBudget);
         _physics.Step(1.0 / _options.Simulation.TickRate);
         if (IsSaving) AdvanceSave();
+    }
+
+    /// <summary>
+    /// Call it instead of <see cref="Tick"/> while the world stands: no time passes for systems, fluids and bodies, but regions load around
+    /// the viewers, unused ones leave memory and a save goes on.
+    /// </summary>
+    public void TickPaused()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        RequireIdentity();
+        if (_capturing) throw new InvalidOperationException("The world cannot tick while a save is starting.");
+        LoadOverflowedRegions();
+        UpdateRegions();
+        if (IsSaving) AdvanceSave();
+    }
+
+    private void UpdateRegions()
+    {
+        _elapsed += _tickNanos;
+        KeepRegionsInUse();
+        _bridge.Apply(_elapsed, _viewers.AsSpan(0, _focusCount));
+        ReplayPending();
+        _activity.Update(_tick, _focus.AsSpan(0, _focusCount), ReadOnlySpan<RegionPos>.Empty, _isResident, _woken, _frozen);
+        foreach (RegionWake wake in _woken) _fluid.RegionStarted(wake.Pos);
     }
 
     /// <summary>Metres around a moving body whose terrain is kept.</summary>

@@ -15,7 +15,7 @@ public sealed class ServerSession
     /// </summary>
     public const int MaxQueuedIntents = SessionMessages.MaxIntentsWaiting;
 
-    private enum State : byte { AwaitingHello, Ready, Rejected, Closed }
+    private enum State : byte { AwaitingHello, Deciding, Ready, Rejected, Closed }
 
     private readonly NetServer _net;
     private readonly ConnectionId _connection;
@@ -26,10 +26,14 @@ public sealed class ServerSession
     private readonly Queue<byte[]> _intents = new();
     private bool _clientReady;
     private readonly NetChunkSink _chunkSink;
-    /// <summary>Ticks a rejected connection stays open so the reject can be delivered before disconnect.</summary>
+    /// <summary>Fewest ticks a rejected connection stays open so the reject can be delivered before disconnect. At high rates it is a second.</summary>
     private const int RejectGraceTicks = 20;
     private State _state = State.AwaitingHello;
     private int _rejectGraceTicks;
+    private HelloMessage _hello;
+    private SessionRejectReason _rejectReason;
+    private NetReason _endReason;
+    private bool _rejectSent;
 
     /// <summary>Creates a session for one accepted connection.</summary>
     public ServerSession(NetServer net, ConnectionId connection, ChunkStreamer streamer, SessionDescriptor descriptor, ISessionEntityPort? entities = null, ISessionAdmitter? admitter = null)
@@ -59,6 +63,26 @@ public sealed class ServerSession
     /// <summary>True once the session is rejected or closed and should be dropped by the host.</summary>
     public bool IsFinished => _state is State.Rejected or State.Closed;
 
+    /// <summary>True while the admitter has not decided about the client, see <see cref="Decide"/>.</summary>
+    public bool IsDeciding => _state == State.Deciding;
+
+    /// <summary>Asks the admitter again. Call once per server tick; does nothing unless <see cref="IsDeciding"/>.</summary>
+    public void Decide()
+    {
+        if (_state == State.Deciding) Admit();
+    }
+
+    /// <summary>
+    /// Ends a session that is ready: tells the client why and closes the connection a moment later, or when the client does. What was sent before
+    /// arrives first. Nothing more is taken from the client.
+    /// </summary>
+    public void End(SessionRejectReason reason)
+    {
+        if (_state != State.Ready) return;
+        _intents.Clear();
+        Reject(reason, NetReason.Kicked);
+    }
+
     /// <summary>Routes one event from <see cref="NetServer.Poll"/> for this connection. Malformed input is dropped.</summary>
     public void HandleEvent(in NetEvent ev)
     {
@@ -83,10 +107,11 @@ public sealed class ServerSession
     {
         if (_state == State.Rejected)
         {
+            if (!_rejectSent) SendReject(); // too much was on the way
             if (--_rejectGraceTicks <= 0)
             {
                 _state = State.Closed;
-                _net.Disconnect(_connection, NetReason.Rejected);
+                _net.Disconnect(_connection, _endReason);
             }
 
             return;
@@ -204,26 +229,51 @@ public sealed class ServerSession
 
         if (reason != SessionRejectReason.None)
         {
-            _state = State.Rejected;
-            _rejectGraceTicks = RejectGraceTicks;
-            _net.Send(_connection, SessionMessages.ChannelControl, SessionMessages.EncodeReject(reason));
+            Reject(reason, NetReason.Rejected);
             return;
         }
 
+        _hello = hello;
+        Admit();
+    }
+
+    private void Admit()
+    {
         uint netId = 0;
         ulong serverTick = 0;
-        if (_admitter is not null && !_admitter.TryAdmit(_connection, in hello, out reason, out netId, out serverTick))
+        if (_admitter is not null)
         {
-            _state = State.Rejected;
-            _rejectGraceTicks = RejectGraceTicks;
-            _net.Send(_connection, SessionMessages.ChannelControl, SessionMessages.EncodeReject(reason));
-            return;
+            switch (_admitter.Admit(_connection, in _hello, out SessionRejectReason reason, out netId, out serverTick))
+            {
+                case SessionAdmission.Waiting:
+                    _state = State.Deciding;
+                    return;
+                case SessionAdmission.Admitted:
+                    break;
+                default:
+                    _hello = default;
+                    Reject(reason, NetReason.Rejected);
+                    return;
+            }
         }
 
+        _hello = default;
         _state = State.Ready;
         var welcome = new WelcomeMessage(_descriptor.TickRate, _descriptor.Seed, serverTick, netId);
         _net.Send(_connection, SessionMessages.ChannelControl, SessionMessages.EncodeWelcome(welcome));
     }
+
+    private void Reject(SessionRejectReason reason, NetReason end)
+    {
+        _state = State.Rejected;
+        _rejectReason = reason;
+        _endReason = end;
+        _rejectGraceTicks = (int)Math.Clamp(_descriptor.TickRate, RejectGraceTicks, 1000u);
+        SendReject();
+    }
+
+    private void SendReject() =>
+        _rejectSent = _net.Send(_connection, SessionMessages.ChannelControl, SessionMessages.EncodeReject(_rejectReason));
 
     private sealed class NetChunkSink(NetServer net, ConnectionId connection) : IChunkSink
     {

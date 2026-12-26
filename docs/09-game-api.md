@@ -338,6 +338,9 @@ ctx.AdmitPlayer = join => TryFindPlayer(join.Login, join.Binding, out ulong id) 
 ```
 
 - The server answers with `ctx.Send(player, type, bytes)`, and the client gets it from `RemoteWorld.MessageArrived`. Add that handler right after `Connect`, and send the first messages in `ctx.PlayerJoined`. It returns false when too much is on the way.
+- `JoinDecision.Wait(task)` answers a login later, `JoinDecision.Accept(id, replace: true)` lets a player take over from an old connection, and `ctx.Kick(player, reason)` removes one.
+- `ctx.PauseWorld` lets the world stand while the server goes on, for example `ctx.PauseWorld = () => ctx.PlayerCount == 0;`. The simulation clock stands too. `HostedWorld.TickPaused` does the same for a host of its own.
+- `ctx.Post(action)` runs an action between two steps and may be called from any thread, for example that of a console. `ctx.RequestSave()` saves beside the ticks without waiting for the autosave.
 - An empty input means that the player stands. The handler still makes the step, for example so that the player falls.
 - Make exactly the steps that `StepsDue` says, and not those of an own timer. It follows the clock of the server.
 - Rules read `State`. Draw at `DrawPosition`: it lies between the last two steps, and a correction glides in within 0.1 s. More than 2 m is a teleport and shown at once.

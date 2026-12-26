@@ -144,7 +144,7 @@ public sealed partial class HostedWorld
     /// <summary>
     /// Starts a save of the world and of the staged players and returns at once. This call copies what changed; encoding and
     /// writing happen on another thread while the world ticks on. The save has the state of this call; when another save is
-    /// still on its way, that of the tick in which it ends; <see cref="Capturing"/> tells the moment. Only <see cref="Tick"/> completes it, see <see cref="IsSaving"/>.
+    /// still on its way, that of the tick in which it ends; <see cref="Capturing"/> tells the moment. Only <see cref="Tick"/> or <see cref="TickPaused"/> completes it, see <see cref="IsSaving"/>.
     /// </summary>
     /// <param name="mode">Which regions are written.</param>
     public void BeginSave(SaveMode mode = SaveMode.Incremental)
