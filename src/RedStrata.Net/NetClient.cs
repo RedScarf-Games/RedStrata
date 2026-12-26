@@ -58,6 +58,9 @@ public sealed class NetClient
     /// <summary>Transport statistics for the server connection.</summary>
     public ConnectionStats Stats => _core.Find(_server)?.Transport.Stats ?? default;
 
+    /// <summary>The <see cref="HandshakeSession.Binding"/> of the connection, empty while there is none.</summary>
+    public ReadOnlyMemory<byte> Binding => _core.Find(_server)?.Binding ?? default;
+
     /// <summary>Starts the handshake. Returns false if already started.</summary>
     public bool Connect()
     {
@@ -194,7 +197,7 @@ public sealed class NetClient
 
         if (result.Status == HandshakeStatus.Complete && result.Session is not null)
         {
-            _core.Add(_server, new TransportConnection(_config, result.Session, now));
+            _core.Add(_server, new TransportConnection(_config, result.Session, now), result.Session.Binding);
             State = NetClientState.Connected;
         }
         else if (result.Status == HandshakeStatus.Failed)

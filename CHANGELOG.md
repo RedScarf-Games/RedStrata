@@ -22,6 +22,9 @@ The first release, planned as 0.1.0, for Windows x64 and Android arm64.
 - The dedicated server `rs-server` with encrypted UDP networking and LAN discovery.
 - `RedStrata.Client`: `RemoteWorld` joins a game server and keeps its land and entities, `PredictedBody` moves the own player without waiting for the server.
 - For a game with a server: intents, inputs that a lost packet does not hold up, and replicated entities of the game. The server refuses a client with other materials, flags of materials or height range.
+- `GameServerContext.AdmitPlayer` and `RemoteWorldOptions.Login`: a game decides itself who joins, by a key, a token or a password.
+- `GameServerContext.Send` and `RemoteWorld.MessageArrived`: messages of a game from the server to a player.
+- `GameServerOptions.MaxNameBytes` and `IntentsPerTick`. A world stores up to a million player records and 1024 kinds of region data.
 - Asset cooking with `rs-cook`, user interface, OpenType and TrueType fonts, sound and music.
 - Windows support with OpenGL 3.3, and Android support with OpenGL ES 3.0 and touch controls.
 - Log files, crash reports and an error message when a game stops.

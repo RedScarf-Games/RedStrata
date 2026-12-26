@@ -31,7 +31,7 @@ internal static class ManifestCodec
 {
     public const int MaxHeaderBytes = 1 << 20;
     public const int MaxSchemas = 1 << 16;
-    public const int MaxGlobals = 4096;
+    public const int MaxGlobals = 1 << 20;
     public const int MaxRegions = 1 << 20;
     public const int MaxNameLength = 64;
     private const string NewerText = "The world was saved by a newer version.";

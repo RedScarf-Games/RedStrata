@@ -10,6 +10,17 @@ namespace RedStrata.Storage.Tests;
 
 public sealed class WorldDirectoryTests
 {
+    /// <summary>A world with more players than a small limit would allow keeps its table of records.</summary>
+    [Test]
+    public void ManifestHoldsManyGlobals()
+    {
+        var globals = new GlobalEntry[20_000];
+        for (int i = 0; i < globals.Length; i++) globals[i] = new GlobalEntry("player_" + i.ToString("x16"), (ulong)i, 100);
+        WorldManifest read = ManifestCodec.Decode(ManifestCodec.Encode(new WorldManifest(Guid.NewGuid(), 1, [], [], globals, [])));
+        Assert.Equal(globals.Length, read.Globals.Length);
+        Assert.Equal(globals[^1], read.Globals[^1]);
+    }
+
     [Test]
     public void CommitAndReopenRestoresRegionsAndGlobals()
     {

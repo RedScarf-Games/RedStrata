@@ -329,6 +329,15 @@ if (world.State == RemoteState.Playing)
 - An Android app needs `<uses-permission android:name="android.permission.INTERNET" />` in its manifest, as in `android/Terraces.Android`.
 - `IPrediction<TState, TInput>` in `RedStrata.Entities` holds the movement rules of the game, so a project for the rules needs no client module. The server uses the same `Read` and `Step` in `GameServerContext.OnInput` and passes `ctx.World.Simulation.Clock.TickSeconds` as the time. `TState` must hold all that a step reads and changes, and all of it must be replicated without loss, else the client corrects itself all the time.
 - An input holds what the player keeps pressed. It may be repeated, or be left out after a pause, so a single event such as a click is an intent: `RemoteWorld.Send`. It returns false when too many wait already; then try again in the next frame.
+- To let players in by a key, a token or a password instead of the name, set `RemoteWorldOptions.Login` on the client and `ctx.AdmitPlayer` on the server ([05](05-networking.md#joining)):
+
+```csharp
+Login = binding => key.SignData(binding.Span, HashAlgorithmName.SHA256),            // client
+ctx.AdmitPlayer = join => TryFindPlayer(join.Login, join.Binding, out ulong id)     // server
+    ? JoinDecision.Accept(id) : JoinDecision.Refuse(MyReasons.UnknownKey);
+```
+
+- The server answers with `ctx.Send(player, type, bytes)`, and the client gets it from `RemoteWorld.MessageArrived`. Add that handler right after `Connect`, and send the first messages in `ctx.PlayerJoined`. It returns false when too much is on the way.
 - An empty input means that the player stands. The handler still makes the step, for example so that the player falls.
 - Make exactly the steps that `StepsDue` says, and not those of an own timer. It follows the clock of the server.
 - Rules read `State`. Draw at `DrawPosition`: it lies between the last two steps, and a correction glides in within 0.1 s. More than 2 m is a teleport and shown at once.

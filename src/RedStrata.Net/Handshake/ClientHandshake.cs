@@ -261,7 +261,7 @@ public sealed class ClientHandshake : IClientHandshake
         ulong token = BinaryPrimitives.ReadUInt64LittleEndian(plain);
         IPacketProtector send = new AeadPacketProtector(HandshakeKeys.CreateAead(_crypto, keys.ClientToServer), keys.ClientToServer.AsSpan(16, 4));
         IPacketProtector receive = new AeadPacketProtector(HandshakeKeys.CreateAead(_crypto, keys.ServerToClient), keys.ServerToClient.AsSpan(16, 4));
-        var session = new HandshakeSession(_server, token, send, receive, _serverKey, _payload);
+        var session = new HandshakeSession(_server, token, send, receive, _serverKey, _payload) { Binding = keys.Binding };
         Finish();
         _result = HandshakeResult.Complete(session);
         _state = State.Finished;

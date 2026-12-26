@@ -83,7 +83,7 @@ internal sealed class NetHostCore : IHandshakeOutput, IMessageSink
         _byAddress.TryGetValue(address.HashKey, out ConnEntry? c) && c.Address == address ? c : null;
 
     /// <summary>Registers a connection for <paramref name="address"/>, replacing any stale one, and emits Connected.</summary>
-    public ConnectionId Add(NetAddress address, TransportConnection transport)
+    public ConnectionId Add(NetAddress address, TransportConnection transport, ReadOnlyMemory<byte> binding = default)
     {
         ConnEntry? old = Find(address);
         if (old is not null)
@@ -94,7 +94,7 @@ internal sealed class NetHostCore : IHandshakeOutput, IMessageSink
         uint value = _nextId;
         _nextId = _nextId == uint.MaxValue ? 1u : _nextId + 1;
         var id = new ConnectionId(value);
-        var entry = new ConnEntry(this, id, address, transport);
+        var entry = new ConnEntry(this, id, address, transport, binding);
         _byAddress[address.HashKey] = entry;
         _byId[value] = entry;
         _order.Add(entry);
@@ -222,12 +222,13 @@ internal sealed class ConnEntry : IDatagramSink
     private readonly NetHostCore _core;
 
     /// <summary>Creates an entry; the core owns it.</summary>
-    public ConnEntry(NetHostCore core, ConnectionId id, NetAddress address, TransportConnection transport)
+    public ConnEntry(NetHostCore core, ConnectionId id, NetAddress address, TransportConnection transport, ReadOnlyMemory<byte> binding)
     {
         _core = core;
         Id = id;
         Address = address;
         Transport = transport;
+        Binding = binding;
     }
 
     /// <summary>Connection id reported in events.</summary>
@@ -238,6 +239,9 @@ internal sealed class ConnEntry : IDatagramSink
 
     /// <summary>Reliable transport state for this peer.</summary>
     public TransportConnection Transport { get; }
+
+    /// <summary>See <see cref="HandshakeSession.Binding"/>.</summary>
+    public ReadOnlyMemory<byte> Binding { get; }
 
     /// <summary>Sends a transport datagram to the peer.</summary>
     public void Send(ReadOnlySpan<byte> datagram) => _core.SendRaw(Address, datagram);

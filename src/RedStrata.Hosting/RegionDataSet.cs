@@ -6,13 +6,13 @@ using RedStrata.Core.Serialization;
 namespace RedStrata.Hosting;
 
 /// <summary>
-/// The <see cref="IRegionData"/> of a world and the section that stores them: varu32 count (1 to 64), then for each, sorted by
+/// The <see cref="IRegionData"/> of a world and the section that stores them: varu32 count (1 to 1024), then for each, sorted by
 /// key, the key, u16 version, varu32 length and the bytes. Owner thread only.
 /// </summary>
 internal sealed class RegionDataSet
 {
     public const ushort SectionVersion = 1;
-    public const int MaxKinds = 64;
+    public const int MaxKinds = 1024;
     public const int MaxKeyLength = 64;
     public const int MaxBytes = 16 * 1024 * 1024;
 

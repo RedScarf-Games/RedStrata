@@ -62,6 +62,9 @@ public sealed class RemoteWorld : IDisposable
     private readonly QueryView _replicated;
     private readonly byte[] _intent = new byte[SessionMessages.MaxIntentBytes + 1];
     private readonly List<ChunkPos> _changed = new();
+
+    /// <summary>Messages of this update. The transport bounds what one update can bring.</summary>
+    private readonly Queue<(byte Type, byte[] Body)> _messages = new();
     private World? _world;
     private IPredicted? _predicted;
     private readonly double _connectedAt;
@@ -86,7 +89,11 @@ public sealed class RemoteWorld : IDisposable
         SessionMessages.EncodeHello(in hello); // refuses a name that is too long now and not when the server answers
         _socket = options.Socket ?? new UdpDatagramSocket(new IPEndPoint(LocalAddressFor(options.Server), 0), backgroundReceive: true);
         _net = new NetClient(options.NetConfig, _socket, handshake, options.Server, new SecondsClock(this));
-        _session = new ClientSession(_net, Enter, hello, new Port(this));
+        _session = new ClientSession(_net, Enter, hello, new Port(this))
+        {
+            Login = options.Login,
+            MessageReceived = (type, body) => _messages.Enqueue((type, body.ToArray())),
+        };
         _time = _connectedAt = ReadClock();
         _net.Connect();
     }
@@ -154,6 +161,13 @@ public sealed class RemoteWorld : IDisposable
     /// that the handler brings up to date count for them.
     /// </summary>
     public event Action? SnapshotArrived;
+
+    /// <summary>
+    /// A message of the game arrived, sent with <c>GameServerContext.Send</c>. Each comes once and in the order of the server, but a snapshot or a
+    /// chunk that the server sent before it may still be on its way. Add the handler right after <see cref="Connect"/>: a message that nobody takes is
+    /// dropped. A handler that throws <see cref="WireFormatException"/> ends the connection, as other invalid data does.
+    /// </summary>
+    public event SessionMessageHandler? MessageArrived;
 
     /// <summary>The own player, once the first snapshot holds it.</summary>
     public bool TryGetSelf(out Entity entity)
@@ -228,6 +242,9 @@ public sealed class RemoteWorld : IDisposable
         if (State == RemoteState.Connecting && _time - _connectedAt > JoinSeconds)
             Close("The server did not answer the player.", NetReason.Timeout);
         if (State == RemoteState.Closed || _world is not { } world) return;
+
+        DeliverMessages();
+        if (State == RemoteState.Closed) return;
 
         _predicted?.Advance(seconds);
         if (_newSnapshot)
@@ -367,7 +384,7 @@ public sealed class RemoteWorld : IDisposable
         }
         catch
         {
-            Close("The client could not make the world.", NetReason.Graceful); // the game's code threw
+            Close("The client could not make the login or the world.", NetReason.Graceful); // the game's code threw
             throw;
         }
 
@@ -385,6 +402,22 @@ public sealed class RemoteWorld : IDisposable
         }
     }
 
+    /// <summary>Hands out what arrived. A handler may leave the world.</summary>
+    private void DeliverMessages()
+    {
+        while (State != RemoteState.Closed && _messages.TryDequeue(out (byte Type, byte[] Body) message))
+        {
+            try
+            {
+                MessageArrived?.Invoke(message.Type, message.Body);
+            }
+            catch (WireFormatException ex)
+            {
+                Fail("message " + message.Type + ": " + ex.Message);
+            }
+        }
+    }
+
     private void Close(string why, NetReason reason)
     {
         if (State == RemoteState.Closed) return;
@@ -393,6 +426,7 @@ public sealed class RemoteWorld : IDisposable
         CloseCode = reason;
         _net.Disconnect(reason == NetReason.Rejected ? NetReason.Graceful : reason);
         _changed.Clear();
+        _messages.Clear();
     }
 
     /// <summary>Makes the world for the parameters of the server.</summary>

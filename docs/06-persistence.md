@@ -96,7 +96,7 @@ This is how `HostedWorld` in `RedStrata.Hosting` loads and saves.
 - `Attach` hands over the world once, when it opens. `Read` runs while a region loads and only when something is stored. Then `HostedWorld.RegionLoaded` is raised, also for a region without stored data. `Unload` tells that the data must go, and `HostedWorld.RegionUnloaded` follows.
 - `HostedWorld.MarkRegionChanged` marks a change for the next save. It throws when the region is not in memory. `Read` may call it for the region it reads: a game that converts an older version does so, and the next save writes the new one.
 - The key, the version and the limit of each kind are read once, when the world opens.
-- A kind takes at most 16 MiB for a region, and the whole region with land and entities at most 64 MiB. A region holds at most 64 kinds, those of unknown keys included. A region above a limit is held back as described under Saving.
+- A kind takes at most 16 MiB for a region, and the whole region with land and entities at most 64 MiB. A region holds at most 1024 kinds, those of unknown keys included. A region above a limit is held back as described under Saving.
 - Data of a key that is not registered stays in the file. Data of a newer version makes the region damaged, so it is not overwritten.
 - When `Read` throws, the region is damaged, `Unload` and `RegionUnloaded` follow and `RegionLoaded` does not.
 

@@ -12,6 +12,12 @@ using RedStrata.World.Voxels;
 
 namespace RedStrata.Server;
 
+/// <summary>Reaches the clients of players.</summary>
+internal interface IPlayerLink
+{
+    bool TrySend(Entity player, byte type, ReadOnlySpan<byte> body);
+}
+
 /// <summary>Handles one raw intent. <paramref name="payload"/> excludes the leading type byte.</summary>
 public delegate void IntentHandler(Entity player, ReadOnlySpan<byte> payload);
 
@@ -91,11 +97,46 @@ public sealed class GameServerContext
     public Func<PlayerJoin, Entity>? SpawnPlayer { get; set; }
 
     /// <summary>
+    /// Decides who may join and under which id the server stores them. It runs on the thread of the server, so it must answer at once:
+    /// look a key up, but do not wait for another machine. The name, the ban list and the number of players are checked before. When it throws, the
+    /// connection is closed. Null: everybody may join, and the id is a hash of the name, so any name can be claimed.
+    /// </summary>
+    public Func<JoinRequest, JoinDecision>? AdmitPlayer { get; set; }
+
+    /// <summary>
+    /// Raised when a player has joined and <see cref="Send"/> reaches the client, after <see cref="SpawnPlayer"/> and the stored state. The place to
+    /// send what a new client must know.
+    /// </summary>
+    public event Action<Entity>? PlayerJoined;
+
+    /// <summary>
     /// Raised when a player has left, for each entity that <see cref="SpawnPlayer"/> made, also when the player could not join after
     /// all. The entity still exists, unless the game destroyed it before, and what the handler changes is saved with the player.
     /// The server destroys it afterwards; the handler must not. Not raised when the server shuts down.
     /// </summary>
     public event Action<Entity>? PlayerLeft;
+
+    /// <summary>
+    /// Sends a message to one player: something that happens once, such as a chat line, or data that is no component. The client gets it from
+    /// <c>RemoteWorld.MessageArrived</c>. What was sent arrives, and in order, unless the connection ends. It shares the bandwidth of the connection with
+    /// the land and the snapshots, so send large data in parts.
+    /// </summary>
+    /// <param name="player">Entity of the player.</param>
+    /// <param name="type">Type for the game to tell messages apart.</param>
+    /// <param name="body">At most <see cref="MaxMessageBytes"/>. It is copied.</param>
+    /// <returns>
+    /// False when nothing was sent: the player is not in the game, or about 250 messages or two of the largest size are on the way. Then try again in a
+    /// later tick.
+    /// </returns>
+    /// <exception cref="ArgumentException">The body is too large.</exception>
+    public bool Send(Entity player, byte type, ReadOnlySpan<byte> body)
+    {
+        if (body.Length > MaxMessageBytes) throw new ArgumentException("A message has at most " + MaxMessageBytes + " bytes.", nameof(body));
+        return Link is { } link && link.TrySend(player, type, body);
+    }
+
+    /// <summary>Largest body of <see cref="Send"/>: <see cref="RedStrata.Net.NetConfig.MaxMessageSize"/> without the two bytes before it.</summary>
+    public int MaxMessageBytes { get; internal init; }
 
     /// <summary>
     /// Sends an entity to the clients from now on, until it is destroyed: the components whose codec is
@@ -177,6 +218,11 @@ public sealed class GameServerContext
         if (Input is not null) throw new InvalidOperationException("An input handler is already registered.");
         Input = handler;
     }
+
+    /// <summary>What sends, once the server has a network.</summary>
+    internal IPlayerLink? Link { get; set; }
+
+    internal void RaisePlayerJoined(Entity entity) => PlayerJoined?.Invoke(entity);
 
     internal void RaisePlayerLeft(Entity entity) => PlayerLeft?.Invoke(entity);
 

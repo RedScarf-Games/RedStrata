@@ -148,6 +148,18 @@ public sealed class NetServer
     /// <summary>Transport statistics for a connection, or default when the id is unknown.</summary>
     public ConnectionStats GetStats(ConnectionId id) => _core.Find(id)?.Transport.Stats ?? _core.GetClosedStats(id);
 
+    /// <summary>
+    /// Address and <see cref="HandshakeSession.Binding"/> of a live connection. False once it is closed, also while its last events
+    /// still wait in <see cref="Poll"/>.
+    /// </summary>
+    public bool TryGetPeer(ConnectionId id, out NetAddress address, out ReadOnlyMemory<byte> binding)
+    {
+        ConnEntry? entry = _core.Find(id);
+        address = entry?.Address ?? default;
+        binding = entry?.Binding ?? default;
+        return entry is not null;
+    }
+
     private void Route(in NetAddress from, ReadOnlySpan<byte> dg, long now)
     {
         if (dg.Length == 0)
@@ -201,6 +213,6 @@ public sealed class NetServer
             return;
         }
 
-        _core.Add(from, new TransportConnection(_config, session, now));
+        _core.Add(from, new TransportConnection(_config, session, now), session.Binding);
     }
 }

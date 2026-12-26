@@ -32,7 +32,7 @@ public enum RemoteState
 
 /// <summary>What a <see cref="RemoteWorld"/> needs. Materials, codecs, layout and field must be those of the server.</summary>
 /// <param name="Server">Address of the server.</param>
-/// <param name="PlayerName">Name to join with, at most 32 bytes in UTF-8.</param>
+/// <param name="PlayerName">Name to join with, at most 128 bytes in UTF-8. The server may allow less, by default 32.</param>
 /// <param name="Trust">Decides whether the key of the server is accepted.</param>
 /// <param name="Layout">Height range of the world.</param>
 /// <param name="Materials">Materials of the game.</param>
@@ -52,6 +52,14 @@ public sealed record RemoteWorldOptions(NetAddress Server, string PlayerName, IT
     /// <see cref="Materials"/>, <see cref="Codecs"/> and <see cref="Layout"/> by itself and refuses a client that differs.
     /// </summary>
     public ulong ContentHash { get; init; }
+
+    /// <summary>
+    /// Makes what the player proves to the server with, at most 4096 bytes: a token, a password or a signature. The game's
+    /// <c>GameServerContext.AdmitPlayer</c> reads it. It gets 32 bytes that only this client and this server know and that are new for each
+    /// connection. Sign them, and what a false server receives is of no use at the real one. It is called once, from
+    /// <see cref="RemoteWorld.Update"/>, when the server has proved its key. Null: nothing is sent.
+    /// </summary>
+    public Func<ReadOnlyMemory<byte>, ReadOnlyMemory<byte>>? Login { get; init; }
 
     /// <summary>
     /// Chunks around the focus with terrain and light, 2 to 32. A server with the same number in
