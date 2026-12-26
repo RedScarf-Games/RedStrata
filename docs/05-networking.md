@@ -33,11 +33,18 @@ The server compares versions and content before it admits a player. `SessionReje
 | 7 | `RecordUnavailable` | The saved state of the player cannot be read now. A later join can succeed |
 | 8 | `RecordTooNew` | A newer server saved the state of the player. This server leaves it alone |
 | 9 | `LoginRefused` | The game refuses the player and says no more |
+| 10 | `Kicked` | The server removed the player from the game |
+| 11 | `Replaced` | The same player joined over another connection |
+| 12 | `LoginTimeout` | The game did not decide in time. A later join can succeed |
 | 128 to 255 | from `FirstOfGame` | Reasons of a game. The engine carries them to the client |
 
 [06](06-persistence.md#save-behaviour) has the save rules behind 7 and 8.
 
-**Login.** By default the server knows a player by the name, which anybody can claim. A game sets `GameServerContext.AdmitPlayer` to decide itself. It gets the name, the address and what `RemoteWorldOptions.Login` made on the client, up to 4 KiB, and answers with the id under which the player is stored, or with a reason to refuse. Both ends of a connection have the same 32 secret bytes, the binding, which the handshake derives anew each time. A client that signs them with its key proves who it is, and a server in between cannot use the signature elsewhere. The hook runs on the thread of the server and must answer at once.
+**Login.** By default the server knows a player by the name, which anybody can claim. A game sets `GameServerContext.AdmitPlayer` to decide itself. It gets the name, the address and what `RemoteWorldOptions.Login` made on the client, up to 4 KiB, and answers with the id under which the player is stored, or with a reason to refuse. Both ends of a connection have the same 32 secret bytes, the binding, which the handshake derives anew each time. A client that signs them with its key proves who it is, and a server in between cannot use the signature elsewhere. The hook runs on the thread of the server, so it answers at once or returns `JoinDecision.Wait` with a task. The server then goes on, takes the answer when the task ends, and refuses the player after `GameServerOptions.LoginSeconds`, 10 by default.
+
+**A player who is online already.** A second connection with the same id is refused. After a broken connection the player would have to wait until the server notices, so a game whose login proves the player answers `JoinDecision.Accept(id, replace: true)`. The old connection ends with `Replaced`, and the new one goes on with the same state. It needs no free place on the server.
+
+**Removing a player.** `GameServerContext.Kick` takes a reason, which the client gets as `RemoteWorld.Rejected` with the close code `Kicked`. The player leaves the world and is saved at once. The connection stays for up to a second, so that the reason and the messages before it arrive.
 
 The first field of the session hello mixes the protocol version of the game with `SessionMessages.EngineWireVersion`. The engine raises its number when an older peer would misread a message, so client and server must come from engine versions with the same number. A game raises only its own `ProtocolVersion`.
 
@@ -60,6 +67,7 @@ The client gives each of its steps a number and sends its input, 1 to 64 bytes, 
 - After 1/6 s without a real input the player stands, the handler gets an empty input, and no number is used up. When inputs come again, the queue starts with the newest two.
 - More than 1/4 s of waiting inputs are cut. That happens after the server stood still, not in normal play.
 - Packets with a wrong count or length, or with numbers more than 65536 ahead, are refused as a whole.
+- While the world stands (`GameServerContext.PauseWorld`), inputs are used up and move nothing. Snapshots go on, so a client that still makes steps is held in place.
 
 Each snapshot has the number of the last used input, `EntityMirror.LastInput`, and how many wait behind it, `EntityMirror.InputsWaiting`. The first tells a client which inputs it has to apply again. By the second it sets its pace: it makes its steps up to 2 % faster or slower, so that always one or two inputs wait even in bad moments, also when the clocks of the two machines differ. A client that made no steps for longer than the repeats skips numbers (`ClientSession.SkipInputs`), because the server used them up.
 

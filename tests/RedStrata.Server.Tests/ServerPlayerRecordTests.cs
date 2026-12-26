@@ -177,7 +177,7 @@ public static class ServerPlayerRecordTests
         public Rig Log => this;
 
         public bool Join(string name, uint connection, out SessionRejectReason reason) =>
-            Admitter.TryAdmit(new ConnectionId(connection), new HelloMessage(0, 0, 0, name), out reason, out _, out _);
+            Admitter.Admit(new ConnectionId(connection), new HelloMessage(0, 0, 0, name), out reason, out _, out _) == SessionAdmission.Admitted;
 
         public void Refuses(string name, SessionRejectReason expected)
         {

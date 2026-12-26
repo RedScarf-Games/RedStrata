@@ -476,7 +476,7 @@ public sealed class ServerUnsavedTests
     }
 
     private static void Admit(PlayerAdmitter admitter, string name) =>
-        Assert.True(admitter.TryAdmit(new ConnectionId(1), new HelloMessage(0, 0, 0, name), out _, out _, out _), name);
+        Assert.Equal(SessionAdmission.Admitted, admitter.Admit(new ConnectionId(1), new HelloMessage(0, 0, 0, name), out _, out _, out _));
 
     /// <summary>Collects log lines.</summary>
     private sealed class ServerListSink : ILogSink

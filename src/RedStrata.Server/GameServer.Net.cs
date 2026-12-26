@@ -17,17 +17,23 @@ public sealed partial class GameServer
     /// <summary>Entities that were too large to be sent, see <see cref="GameServerContext.Replicate"/>.</summary>
     public long OversizedEntities => _replicator.OversizedEntities;
 
-    /// <summary>Advances the server by one tick: network, intents, inputs, world, replication and streaming.</summary>
+    /// <summary>Advances the server by one tick: posted actions, network, intents, inputs, world, replication and streaming.</summary>
     public void Step()
     {
         if (_disposed) return;
+        RunPosted();
+        if (_disposed) return; // an action may stop the server
         _net.Update();
         while (_net.Poll(out NetEvent ev))
         {
             HandleNetEvent(ev);
         }
 
+        DecideLogins();
         PumpIntents();
+        for (int i = 0; i < _kicks.Count; i++) Dismiss(_kicks[i].Link, _kicks[i].Reason); // a handler of PlayerLeft may add one
+        _kicks.Clear();
+        IsPaused = _ctx.PauseWorld?.Invoke() ?? false;
         TakeInputs();
 
         _focus.Clear();
@@ -42,7 +48,8 @@ public sealed partial class GameServer
             }
         }
         _world.SetFocus(_focus);
-        _world.Tick();
+        if (IsPaused) _world.TickPaused();
+        else _world.Tick();
         _ctx.ReplicateNew();
         _replicator.Tick();
 
@@ -95,9 +102,11 @@ public sealed partial class GameServer
         }
 
         _tick++;
-        if (_opts.AutosaveSeconds > 0 && _tick % (ulong)(_opts.AutosaveSeconds * _opts.TickRate) == 0)
+        bool due = _opts.AutosaveSeconds > 0 && _tick % (ulong)(_opts.AutosaveSeconds * _opts.TickRate) == 0;
+        if ((due || _saveAsked) && !_autosaving) // else the disk is slower than the interval: leave it time for other writes
         {
-            if (!_autosaving) BeginAutosave(); // else the disk is slower than the interval: leave it time for other writes
+            _saveAsked = false;
+            BeginAutosave();
         }
         if (_world.IsSaving)
         {
@@ -111,6 +120,75 @@ public sealed partial class GameServer
         }
         _net.Update();
         _opts.AfterStep?.Invoke(this);
+    }
+
+    /// <summary>Runs what other threads posted before this step. What an action posts itself waits for the next one.</summary>
+    private void RunPosted()
+    {
+        for (int left = _posted.Count; left > 0 && !_disposed && _posted.TryDequeue(out Action? action); left--)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception ex)
+            {
+                _log.Error("a posted action failed: " + ex.Message);
+            }
+        }
+    }
+
+    /// <summary>Looks whether the game has decided about the players it let wait.</summary>
+    private void DecideLogins()
+    {
+        foreach (var link in _links.Values)
+        {
+            if (!link.Session.IsDeciding || link.Dropping) continue;
+            try
+            {
+                link.Session.Decide();
+                if (link.Session.IsReady) Joined(link);
+            }
+            catch (Exception ex)
+            {
+                _log.Error("login of connection " + link.Session.Connection.Value + " failed: " + ex.Message);
+                ProtocolErrors++;
+                link.Dropping = true;
+                _net.Disconnect(link.Session.Connection, NetReason.ProtocolError);
+            }
+        }
+    }
+
+    private void Joined(ConnectionLink link)
+    {
+        if (!_admitter.TryGetEntity(link.Session.Connection, out Entity player)) return;
+        _byPlayer[player] = link;
+        _ctx.RaisePlayerJoined(player);
+    }
+
+    /// <summary>Takes the player out of the world at once. The connection stays a moment, so that the client gets the reason.</summary>
+    private void Dismiss(ConnectionLink link, SessionRejectReason reason)
+    {
+        ConnectionId connection = link.Session.Connection;
+        if (!_admitter.TryGetEntity(connection, out Entity player)) return; // left meanwhile
+        _log.Info("connection " + connection.Value + " is ended: " + reason);
+        _byPlayer.Remove(player);
+        link.Session.End(reason);
+        _admitter.Release(connection);
+        _saveBegun = true;
+    }
+
+    private void Dismiss(ConnectionId connection, SessionRejectReason reason)
+    {
+        if (_links.TryGetValue(connection, out ConnectionLink? link)) Dismiss(link, reason);
+    }
+
+    /// <inheritdoc />
+    bool IServerLink.Kick(Entity player, SessionRejectReason reason)
+    {
+        if (!_byPlayer.TryGetValue(player, out ConnectionLink? link)) return false;
+        _kicks.Add((link, reason));
+        return true;
     }
 
     private void HandleNetEvent(in NetEvent ev)
@@ -178,18 +256,14 @@ public sealed partial class GameServer
                 {
                     bool joined = link.Session.IsReady;
                     link.Session.HandleEvent(in ev);
-                    if (!joined && link.Session.IsReady && _admitter.TryGetEntity(ev.Connection, out Entity player))
-                    {
-                        _byPlayer[player] = link;
-                        _ctx.RaisePlayerJoined(player);
-                    }
+                    if (!joined && link.Session.IsReady) Joined(link);
                 }
                 break;
         }
     }
 
     /// <inheritdoc />
-    bool IPlayerLink.TrySend(Entity player, byte type, ReadOnlySpan<byte> body)
+    bool IServerLink.TrySend(Entity player, byte type, ReadOnlySpan<byte> body)
     {
         if (!_byPlayer.TryGetValue(player, out ConnectionLink? link) || link.Dropping) return false;
         _message.Reset();
@@ -239,7 +313,10 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>Gives each player exactly one input for this tick, or none while the player stands.</summary>
+    /// <summary>
+    /// Gives each player exactly one input for this tick, or none while the player stands. While the world stands the inputs are used up all the
+    /// same: the client then sees that they moved nothing, and both sides go on counting the same steps.
+    /// </summary>
     private void TakeInputs()
     {
         if (_ctx.Input is not { } handler) return;
@@ -248,6 +325,7 @@ public sealed partial class GameServer
             var session = link.Session;
             if (!session.IsReady || !_admitter.TryGetEntity(session.Connection, out Entity player)) continue;
             session.Inputs.TryTake(out ReadOnlySpan<byte> input);
+            if (IsPaused) continue;
             try
             {
                 handler(player, input);

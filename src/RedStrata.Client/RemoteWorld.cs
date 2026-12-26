@@ -118,11 +118,12 @@ public sealed class RemoteWorld : IDisposable
     /// The kind of <see cref="CloseReason"/>, <see cref="NetReason.None"/> while the connection lasts. <see cref="NetReason.Graceful"/>: one of the
     /// two left. <see cref="NetReason.Timeout"/> and <see cref="NetReason.HandshakeTimeout"/>: no answer. <see cref="NetReason.AuthFailed"/>: the
     /// server has another key than the one that the player trusts. <see cref="NetReason.ProtocolError"/>: invalid data.
-    /// <see cref="NetReason.Rejected"/>: the server refused the player, and <see cref="Rejected"/> says why when it told so.
+    /// <see cref="NetReason.Rejected"/>: the server refused the player. <see cref="NetReason.Kicked"/>: it removed a player who was in the game.
+    /// <see cref="Rejected"/> says why when the server told so.
     /// </summary>
     public NetReason CloseCode { get; private set; }
 
-    /// <summary>Why the server refused the player; null when it did not.</summary>
+    /// <summary>Why the server refused or removed the player; null when it did not, or did not say.</summary>
     public SessionRejectReason? Rejected => _session.RejectReason;
 
     /// <summary>Ticks per second of the server. The own player makes as many steps.</summary>
@@ -390,7 +391,9 @@ public sealed class RemoteWorld : IDisposable
 
         if (_session.RejectReason is { } rejected)
         {
-            Close("The server refused the player: " + rejected + ".", NetReason.Rejected);
+            DeliverMessages(); // the server may have sent a word about it
+            if (_world is null) Close("The server refused the player: " + rejected + ".", NetReason.Rejected);
+            else Close("The server removed the player: " + rejected + ".", NetReason.Kicked);
         }
         else if ((_session.Fault ?? _world?.Chunks.Fault) is { } fault)
         {
@@ -398,6 +401,7 @@ public sealed class RemoteWorld : IDisposable
         }
         else if (_net.State == NetClientState.Disconnected)
         {
+            DeliverMessages();
             Close("The connection ended: " + _net.Reason + ".", _net.Reason);
         }
     }
@@ -424,7 +428,7 @@ public sealed class RemoteWorld : IDisposable
         State = RemoteState.Closed;
         CloseReason = why;
         CloseCode = reason;
-        _net.Disconnect(reason == NetReason.Rejected ? NetReason.Graceful : reason);
+        _net.Disconnect(reason is NetReason.Rejected or NetReason.Kicked ? NetReason.Graceful : reason);
         _changed.Clear();
         _messages.Clear();
     }

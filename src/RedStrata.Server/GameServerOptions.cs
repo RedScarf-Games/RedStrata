@@ -27,6 +27,11 @@ public sealed class GameServerOptions
     /// <summary>Intents taken from each player per tick, 1 to 256. The others wait for the next tick.</summary>
     public int IntentsPerTick { get; init; } = 16;
 
+    /// <summary>
+    /// Seconds that a game has for an answer which it gives later, <see cref="JoinDecision.Wait"/>: 1 to 14, because a client gives up after 15.
+    /// </summary>
+    public int LoginSeconds { get; init; } = 10;
+
     private readonly int? _tickRate;
 
     /// <summary>

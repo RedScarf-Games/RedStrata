@@ -6,16 +6,25 @@ using RedStrata.Entities.Serialization;
 using RedStrata.Hosting;
 using RedStrata.Physics;
 using RedStrata.Physics.Bodies;
+using RedStrata.Replication.Session;
 using RedStrata.Simulation;
 using RedStrata.World;
 using RedStrata.World.Voxels;
 
 namespace RedStrata.Server;
 
-/// <summary>Reaches the clients of players.</summary>
-internal interface IPlayerLink
+/// <summary>What a module reaches of the running server.</summary>
+internal interface IServerLink
 {
+    int PlayerCount { get; }
+
     bool TrySend(Entity player, byte type, ReadOnlySpan<byte> body);
+
+    bool Kick(Entity player, SessionRejectReason reason);
+
+    bool Post(Action action);
+
+    void RequestSave();
 }
 
 /// <summary>Handles one raw intent. <paramref name="payload"/> excludes the leading type byte.</summary>
@@ -97,9 +106,9 @@ public sealed class GameServerContext
     public Func<PlayerJoin, Entity>? SpawnPlayer { get; set; }
 
     /// <summary>
-    /// Decides who may join and under which id the server stores them. It runs on the thread of the server, so it must answer at once:
-    /// look a key up, but do not wait for another machine. The name, the ban list and the number of players are checked before. When it throws, the
-    /// connection is closed. Null: everybody may join, and the id is a hash of the name, so any name can be claimed.
+    /// Decides who may join and under which id the server stores them. It runs on the thread of the server, so it must not wait:
+    /// look a key up and answer at once, or give the answer later with <see cref="JoinDecision.Wait"/>. The name and the ban list are checked before, the
+    /// number of players after. When it throws, the connection is closed. Null: everybody may join, and the id is a hash of the name, so any name can be claimed.
     /// </summary>
     public Func<JoinRequest, JoinDecision>? AdmitPlayer { get; set; }
 
@@ -134,6 +143,45 @@ public sealed class GameServerContext
         if (body.Length > MaxMessageBytes) throw new ArgumentException("A message has at most " + MaxMessageBytes + " bytes.", nameof(body));
         return Link is { } link && link.TrySend(player, type, body);
     }
+
+    /// <summary>
+    /// Removes a player from the game and tells the client why. It happens in the next step of the server, or in this one when an intent or a login
+    /// asks for it, so it is safe from anywhere on the thread of the server. The player is saved and <see cref="PlayerLeft"/> is raised as when the client
+    /// leaves by itself. The client gets <c>RemoteWorld.CloseCode</c> <c>Kicked</c> and the reason in <c>RemoteWorld.Rejected</c>; for words, <see cref="Send"/>
+    /// them before.
+    /// </summary>
+    /// <param name="player">Entity of the player.</param>
+    /// <param name="reason">A game has reasons of its own from <see cref="SessionRejectReason.FirstOfGame"/> on.</param>
+    /// <returns>False when the entity is no player in the game.</returns>
+    public bool Kick(Entity player, SessionRejectReason reason = SessionRejectReason.Kicked) => Link is { } link && link.Kick(player, reason);
+
+    /// <summary>Players in the game. 0 while modules register.</summary>
+    public int PlayerCount => Link?.PlayerCount ?? 0;
+
+    /// <summary>
+    /// Asked in every step, after the intents: true lets the world stand, for example while nobody is there or while the only player has a menu open.
+    /// Systems, fluids and bodies then make no tick, inputs are used up without <see cref="OnInput"/>, and edits wait. Connections, logins, intents, messages,
+    /// snapshots, the loading of land and saves go on. Null: the world never stands.
+    /// </summary>
+    public Func<bool>? PauseWorld { get; set; }
+
+    /// <summary>
+    /// Runs an action on the thread of the server at the start of its next step, in the order of the calls. For any thread, for example that of a
+    /// console. An exception is logged. Give the answer to the caller from the action. False when the server is not there, or no more: then it never runs. An action
+    /// that still waits when the server shuts down does not run either.
+    /// </summary>
+    public bool Post(Action action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        return Link is { } link && link.Post(action);
+    }
+
+    /// <summary>
+    /// Saves the players and the world beside the ticks, soon after this step and not only when <see cref="GameServerOptions.AutosaveSeconds"/> are over.
+    /// For any thread. Many calls before it starts make one save. <see cref="GameServer.SaveError"/> tells the outcome; to wait for it, call
+    /// <see cref="GameServer.SaveAll"/> in <see cref="GameServer.Post"/>.
+    /// </summary>
+    public void RequestSave() => Link?.RequestSave();
 
     /// <summary>Largest body of <see cref="Send"/>: <see cref="RedStrata.Net.NetConfig.MaxMessageSize"/> without the two bytes before it.</summary>
     public int MaxMessageBytes { get; internal init; }
@@ -220,7 +268,7 @@ public sealed class GameServerContext
     }
 
     /// <summary>What sends, once the server has a network.</summary>
-    internal IPlayerLink? Link { get; set; }
+    internal IServerLink? Link { get; set; }
 
     internal void RaisePlayerJoined(Entity entity) => PlayerJoined?.Invoke(entity);
 

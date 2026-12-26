@@ -29,7 +29,7 @@ internal sealed class PlayRig : IDisposable
     private ushort _nextPort = 4000;
 
     public PlayRig(int tickRate = 60, int viewRadius = 2, IDatagramSocket? socket = null, IClock? clock = null, int seed = 1, bool smooth = false,
-        int maxNameBytes = GameServerOptions.DefaultMaxNameBytes, int intentsPerTick = 16)
+        int maxNameBytes = GameServerOptions.DefaultMaxNameBytes, int intentsPerTick = 16, int maxPlayers = 16, int loginSeconds = 10)
     {
         Sim = new SimulatedNetwork(new SimulatedNetworkOptions { Seed = seed });
         TickRate = tickRate;
@@ -50,6 +50,8 @@ internal sealed class PlayRig : IDisposable
             TickRate = tickRate,
             MaxNameBytes = maxNameBytes,
             IntentsPerTick = intentsPerTick,
+            MaxPlayers = maxPlayers,
+            LoginSeconds = loginSeconds,
             IdentityKey = _key,
             Crypto = BclCryptoProvider.Instance,
             LanDiscovery = false,

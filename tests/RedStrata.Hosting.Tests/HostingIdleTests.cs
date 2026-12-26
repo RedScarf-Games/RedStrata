@@ -69,6 +69,49 @@ public static class HostingIdleTests
         });
     }
 
+    /// <summary>While the world stands, no time passes in it, but regions come and go and a save ends.</summary>
+    [Test]
+    public static void AStandingWorldStillLoadsSavesAndUnloads()
+    {
+        WithRoot(options =>
+        {
+            using (var first = new HostedWorld(options))
+            {
+                Assert.True(first.EnsureLoaded(Cell));
+                first.Voxels.SetBlock(Cell, new BlockStateId(1));
+                first.SaveAll();
+            }
+
+            using var world = new HostedWorld(options with { Residency = Eager(5), BlockOnWrites = false });
+            Ticks(world, 3);
+            ulong tick = world.Simulation.Clock.TickNumber;
+            world.SetFocus([Cell.ToDouble3()]);
+            for (int i = 0; i < 20; i++) world.TickPaused();
+            Assert.True(world.IsRegionResident(Region), "does not load");
+            Assert.Equal(1, (int)world.Voxels.Cell(Cell).Block.Value);
+            var active = new List<RegionPos>();
+            world.CopyActiveRegions(active);
+            Assert.True(active.Contains(Region), "does not wake up");
+
+            world.Voxels.SetBlock(Cell, default);
+            world.BeginSave();
+            for (int i = 0; i < 5000 && world.IsSaving; i++)
+            {
+                world.TickPaused();
+                System.Threading.Thread.Sleep(1);
+            }
+
+            Assert.False(world.IsSaving, "the save does not end");
+            Assert.Equal(0, world.UnsavedRegionCount);
+            world.SetFocus([FarAway]);
+            for (int i = 0; i < 200; i++) world.TickPaused();
+            Assert.False(world.IsRegionResident(Region), "stays in memory");
+            Assert.Equal(tick, world.Simulation.Clock.TickNumber);
+            world.Tick();
+            Assert.Equal(tick + 1, world.Simulation.Clock.TickNumber);
+        });
+    }
+
     /// <summary>A region that is asked for in every tick stays, however long that lasts.</summary>
     [Test]
     public static void ARegionInConstantUseNeverLeaves()

@@ -64,7 +64,7 @@ public sealed class ClientSession
     /// </summary>
     public SessionMessageHandler? MessageReceived { get; init; }
 
-    /// <summary>Set when the server rejects the handshake.</summary>
+    /// <summary>Set when the server rejects the handshake, or ends the session later and says why.</summary>
     public SessionRejectReason? RejectReason { get; private set; }
 
     /// <summary>Server parameters received in GameWelcome, valid once <see cref="IsReady"/> is true.</summary>
